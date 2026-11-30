@@ -34,7 +34,7 @@ export function mealDay(S, k, times) {
   const d = S.days[k] || {}, out = {};
   ['breakfast', 'lunch', 'dinner'].forEach(t => {
     const plan = (d.plan || []).filter(m => m.type === t);
-    out[t] = { at: times[t].at, logged: (d.meals || []).some(m => m.type === t), plan: plan.map(m => m.name).slice(0, 3), kcal: plan.reduce((a, m) => a + (+m.cal || 0), 0) };
+    out[t] = { at: times[t].at, logged: (d.meals || []).some(m => m.type === t) || !!(d.skip && d.skip[t]), plan: plan.map(m => m.name).slice(0, 3), kcal: plan.reduce((a, m) => a + (+m.cal || 0), 0) };
   });
   return out;
 }

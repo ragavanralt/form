@@ -1028,3 +1028,20 @@ body::before{content:"";position:fixed;inset:-20% -10% auto;height:70vh;pointer-
 .pli{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--s2);font-size:14px}.pli>span:first-child{font-size:18px}
 .li.sub{padding-left:14px;border-top:0;margin-top:-4px}.li.sub .t{font-size:14px;color:var(--ink2)}button.link.sub{display:block;margin:0 0 8px 14px}
 .npv{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:center;padding:12px 14px;border-radius:16px;background:var(--card);box-shadow:var(--cardsh)}.npv b{display:block;font-size:14px}.npv span span{color:var(--ink2);font-size:13.5px}
+/* Lock In */
+.lockc{display:grid;gap:4px;padding:16px 18px;border:1px solid color-mix(in srgb,var(--down,#ff4545) 35%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--down,#ff4545) 14%,var(--s1)),var(--s1) 65%)}
+.lockc .dlab{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;letter-spacing:.06em}
+.lockc .dlab svg{width:15px;height:15px;color:var(--down,#ff4545)}
+.lkb{display:grid;gap:6px}
+.lko{display:grid;gap:2px;margin-top:4px}
+.lkr{display:flex;align-items:center;gap:10px;padding:9px 2px;border-radius:10px;text-align:left;width:100%}
+.lkr.done .grow{color:var(--ink3);text-decoration:line-through}
+.lki{width:24px;height:24px;border-radius:99px;display:grid;place-items:center;background:var(--s2);color:var(--ink3);flex:none;font-weight:800;font-size:13px}
+.lki svg{width:14px;height:14px}
+.lki.ok{background:color-mix(in srgb,var(--win) 22%,transparent);color:var(--win)}
+.lki.bad{background:var(--down,#ff4545);color:#fff}
+.bad{color:var(--down,#ff4545)}
+.lkrec{display:flex;align-items:center;gap:3px;flex-wrap:wrap}
+.lkrec i{width:9px;height:9px;border-radius:3px;background:var(--s3)}
+.lkrec i.c{background:var(--win)}.lkrec i.m{background:var(--down,#ff4545)}
+.lkrec span{margin-left:6px}

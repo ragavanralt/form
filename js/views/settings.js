@@ -32,6 +32,7 @@ A.settings = () => {
     ${row('setLook', I.moon, 'habit', 'Appearance', { system: 'Auto', dark: 'Dark', light: 'Light' }[S.settings.theme] || 'Dark')}
   </div></div></div>
   <div class="sec"><div class="lab">Smart features</div><div class="card tight"><div class="list">
+    ${row('lockSetup', I.flame, 'train', 'Lock In', S.lock.on ? 'On · ' + (S.lock.lvl === 'brutal' ? 'Brutal' : 'Hard') + ' · ' + S.lock.lifts + ' lifts, ' + S.lock.cardio + ' min cardio a week' : 'Off · reminders that don’t stop until you do it')}
     ${row('setAI', I.spark, 'accent', 'AI', aiLabel())}
     ${row('setFriends', I.users, 'move', 'Friends and privacy', Social.on ? 'Signed in as @' + esc(me.handle) : 'Not signed in')}
     ${row('setCal', I.calendar, 'move', 'Calendar', calOn() ? 'Your log is in your calendar' : 'See workouts and food in your calendar')}

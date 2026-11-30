@@ -110,9 +110,9 @@ export function dropFor(S, k = todayK(), save = true, skip = []) {
     const real = able.filter(id => used(S, k, id)), pool = real.length ? real : able.filter(id => id !== 'water' && id !== 'weigh');
     const trainy = pool.filter(id => ['beat', 'volume', 'cold'].includes(id)), other = pool.filter(id => !trainy.includes(id));
     const h = hash(k + (S.profile.start || ''));
-    const list = trainy.length && (h % 10 < 6 || !other.length) ? trainy : other.length ? other : trainy;
+    const list = trainy.length && ((h >>> 0) % 10 < 6 || !other.length) ? trainy : other.length ? other : trainy;
     if (!list.length) return null;
-    const id = list[(h >> 3) % list.length];
+    const id = list[(h >>> 3) % list.length];
     rec = S.drops[k] = { id, p: KINDS[id].make(S, k, c), done: false, chk: 1 };
   }
   const K = KINDS[rec.id]; if (!K) return null;

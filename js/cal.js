@@ -1,7 +1,9 @@
 // Your log as a calendar: every workout at the time you did it, every day's score and food as an all-day event,
 // and the next two weeks of planned workouts. The phone builds the events (it knows your time zone and has the data);
 // the server only stores them under a random token and serves them as a calendar feed you subscribe to once.
-import { addDays, todayK, pad, dk, logged, score, totals, cardioMin, liftDone, planned, routineName, num, fmt, tierOf, TIER_L } from './core.js';
+import { addDays, todayK, pad, dk, logged, score, totals, cardioMin, liftDone, planned, routineName, num, fmt, tierOf, TIER_L, MEAL_L } from './core.js';
+import { lockOn, lockWeek, mealDone, STAGES } from './lock.js';
+import { mealTimes, workoutTime } from './habits.js';
 
 const ymd = k => k.replace(/-/g, '');
 const at = ms => { const x = new Date(ms); return ymd(dk(x)) + 'T' + pad(x.getHours()) + pad(x.getMinutes()) + '00'; };
@@ -33,12 +35,31 @@ export function calEvents(S, today = todayK(), back = 120, ahead = 14) {
       out.push({ u: 'wo-' + k, a: 0, s: at(start), e: at(end), t: `🏋️ ${w.name}${prs ? ' · ' + prs + ' PR' : ''}`, d: desc.join('\n') });
     }
   }
+  const lk = lockOn(S) ? lockAlarms(S, today) : [];
+  out.push(...lk);
   for (let i = 1; i <= ahead; i++) {
     const k = addDays(today, i), fx = planned(S, k);
-    if (!S.modules.train || fx === 'rest') continue;
+    if (!S.modules.train || fx === 'rest' || (lk.length && i <= 2)) continue;
     const r = S.routines.find(x => x.id === fx), s = hm(k, S.settings.remind && S.settings.remind.gym);
     const e = s.slice(0, 9) + pad(Math.min(23, +s.slice(9, 11) + 1)) + s.slice(11);
     out.push({ u: 'plan-' + k, a: 0, s, e, t: `${routineName(S, fx)} (planned)`, d: r ? r.ex.map(x => `${x.name}: ${x.sets} × ${x.reps}`).join('\n') : '' });
   }
+  return out;
+}
+
+// Lock In: what you owe today and the next two days, as calendar events with an alert, plus one event per
+// follow-up (still not logged, last call). Done items drop out the next time the calendar refreshes.
+const plus = (k, hmv, add) => { const [h, m] = hmv.split(':').map(Number), t = h * 60 + m + add, kk = addDays(k, Math.floor(t / 1440)), r = ((t % 1440) + 1440) % 1440; return ymd(kk) + 'T' + pad(Math.floor(r / 60)) + pad(r % 60) + '00'; };
+export function lockAlarms(S, today = todayK()) {
+  const L = S.lock, st = STAGES[L.lvl] || STAGES.hard, mt = mealTimes(S, today), wt = workoutTime(S, today).at, out = [];
+  const ev = (k, id, at, stages, titles, d) => stages.forEach((off, i) => out.push({ u: `lk-${k}-${id}-${i}`, a: 0, s: plus(k, at, off), e: plus(k, at, off + 10), t: titles[Math.min(i, titles.length - 1)], d, al: 1 }));
+  for (let i = 0; i <= 2; i++) {
+    const k = addDays(today, i), d = S.days[k] || {};
+    if (S.modules.food) ['breakfast', 'lunch', 'dinner'].forEach(t => { if (!mealDone(d, t)) { const n = MEAL_L[t]; ev(k, t, mt[t].at, st.meal, [`🔒 Log ${n.toLowerCase()}`, `🔒 ${n} still not logged`, `🔒 ${n}: log it or mark it skipped`, `🔒 ${n}. Now.`], 'Open Built and snap it. Ten seconds.' + (L.why ? '\n' + L.why : '')); } });
+    const fx = planned(S, k);
+    if (S.modules.train && fx !== 'rest' && !liftDone(d)) { const n = routineName(S, fx); ev(k, 'wo', wt, st.wo, [`🔒 ${n}: go now`, `🔒 You’re not at the gym`, `🔒 Still no ${n}`, `🔒 Last call: ${n}`, `🔒 Start now or it’s a miss`], (L.stake ? 'On the line: ' + L.stake + '\n' : '') + (L.why || '')); }
+  }
+  const wk = lockWeek(S, today);
+  if (S.modules.cardio && wk.cNeed) ev(today, 'cardio', L.cardioAt, st.cardio, [`🔒 ${wk.cNeed} min cardio`, '🔒 Cardio still not done', '🔒 Cardio. Last call.'], `Week: ${wk.cmin}/${wk.cardioT} min`);
   return out;
 }

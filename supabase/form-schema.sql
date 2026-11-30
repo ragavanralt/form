@@ -133,7 +133,7 @@ create or replace function fm_post(p_token text, p_kind text, p_day date, p_ref 
 language plpgsql security definer set search_path = public, extensions as $$
 declare me uuid := fm_uid(p_token); eid bigint;
 begin
-  if p_kind not in ('workout', 'pr', 'day', 'streak', 'level', 'badge', 'weight', 'meal') then return jsonb_build_object('ok', false, 'error', 'kind'); end if;
+  if p_kind not in ('workout', 'pr', 'day', 'streak', 'level', 'badge', 'weight', 'meal', 'miss') then return jsonb_build_object('ok', false, 'error', 'kind'); end if;
   if length(p_data::text) > 4000 then return jsonb_build_object('ok', false, 'error', 'too_big'); end if;
   insert into fm_events (user_id, kind, day, ref, data) values (me, p_kind, p_day, left(coalesce(p_ref, ''), 60), p_data)
   on conflict (user_id, kind, day, ref) do update set data = excluded.data

@@ -47,6 +47,8 @@ export const FEATURES = [
   { id: 'friends', g: 'Friends', n: 'Friends tab', d: 'League, feed, nudges' },
   { id: 'duo', g: 'Friends', n: 'Duo streak', d: 'Keep a streak alive with one friend' },
 ];
+// Lock In defaults (see lock.js). Off until you set it up.
+export const LOCK_DEF = { on: false, asked: false, since: '', lvl: 'hard', lifts: 4, cardio: 90, cardioAt: '17:30', wake: '07:00', bed: '23:30', why: '', stake: '', shame: false, log: {} };
 export const feat = (S, id) => !S.settings.features || S.settings.features[id] !== false;
 
 export function freshState() {
@@ -66,6 +68,7 @@ export function freshState() {
     loot: { crates: [], items: [] },
     drops: {},
     duo: { h: '' },
+    lock: JSON.parse(JSON.stringify(LOCK_DEF)),
     days: {},
   };
 }
@@ -85,6 +88,7 @@ export function normalize(s) {
   o.settings.remind = Object.assign(freshState().settings.remind, ob(o.settings.remind));
   o.settings.features = Object.assign(freshState().settings.features, ob(o.settings.features));
   o.loot = Object.assign({ crates: [], items: [] }, ob(s.loot)); ['crates', 'items'].forEach(k => { if (!Array.isArray(o.loot[k])) o.loot[k] = []; });
+  o.lock = Object.assign(JSON.parse(JSON.stringify(LOCK_DEF)), ob(s.lock)); o.lock.log = ob(o.lock.log);
   o.drops = ob(s.drops); o.duo = Object.assign({ h: '' }, ob(s.duo));
   if (!(ob(s.settings).accV >= 2)) { if (o.settings.accent === 'lime') o.settings.accent = 'violet'; o.settings.accV = 2; } // lime was the old default
   o.seen = Object.assign(freshState().seen, ob(s.seen));
@@ -102,6 +106,7 @@ export function normDay(d) {
   if (d.plan && !Array.isArray(d.plan)) d.plan = [];
   d.steps = +d.steps || 0; d.water = +d.water || 0; d.weight = +d.weight || 0;
   if (!d.supps || typeof d.supps !== 'object') d.supps = {};
+  if (d.skip && typeof d.skip !== 'object') delete d.skip;
   return d;
 }
 

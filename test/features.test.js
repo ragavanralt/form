@@ -122,4 +122,26 @@ t('habits: meal and workout times learned from the log, or set by you', async ()
   F.days[T] = { meals: [{ type: 'lunch', name: 'x' }], plan: [{ type: 'dinner', name: 'Steak', cal: 700 }] };
   const md = mealDay(F, T, mealTimes(F, T)); assert.equal(md.lunch.logged, true); assert.deepEqual(md.dinner.plan, ['Steak']); assert.equal(md.dinner.kcal, 700);
 });
+
+t('lock in: weekly contract, today’s orders, overdue, reckoning, calendar alarms', async () => {
+  const { lockWeek, orders, overdue, reckoningDue, missesOf, lockState, lockRecord } = await import('../js/lock.js');
+  const { calEvents } = await import('../js/cal.js');
+  const S = seedState(30, T); S.lock.on = true; S.lock.since = addDays(T, -10);
+  const wk = lockWeek(S, T); assert.equal(wk.liftT, 4); assert.ok(wk.left >= 1 && wk.left <= 7);
+  S.days[T] = { meals: [{ type: 'breakfast', name: 'Oats', cal: 400, p: 20, c: 0, f: 0 }], cardio: [], supps: {}, steps: 0, water: 0, weight: 0, wo: null };
+  const os = orders(S, T, new Date(T + 'T15:00:00'));
+  assert.equal(os.find(o => o.id === 'breakfast').s, 'done'); assert.equal(os.find(o => o.id === 'lunch').s, 'late');
+  assert.ok(overdue(S, T, new Date(T + 'T15:00:00')).some(o => o.id === 'lunch'));
+  S.days[T].skip = { lunch: true }; assert.ok(!overdue(S, T, new Date(T + 'T15:00:00')).some(o => o.id === 'lunch'), 'skipped is not overdue');
+  const y = addDays(T, -1); S.days[y] = { meals: [], cardio: [], supps: {}, steps: 0, water: 0, weight: 0, wo: null };
+  assert.ok(missesOf(S, y).length >= 3); const r = reckoningDue(S, T); assert.equal(r.k, y);
+  S.lock.log[y] = { why: 'Forgot' }; assert.equal(reckoningDue(S, T), null, 'answered once');
+  const ls = lockState(S, T); assert.equal(ls.lvl, 'hard'); assert.deepEqual(ls.skip, ['lunch']);
+  assert.ok(lockRecord(S, T).days.length > 0);
+  const al = calEvents(S, T).filter(e => e.u.startsWith('lk-'));
+  assert.ok(al.length && al.every(e => e.al && /^\d{8}T\d{6}$/.test(e.s)));
+  assert.ok(!al.some(e => e.u.startsWith('lk-' + T + '-lunch')), 'skipped meals have no alarm');
+  assert.ok(!al.some(e => e.u.startsWith('lk-' + T + '-breakfast')), 'logged meals have no alarm');
+  S.lock.on = false; assert.equal(reckoningDue(S, T), null); assert.ok(!calEvents(S, T).some(e => e.u.startsWith('lk-')));
+});
 console.log('all feature tests passed');

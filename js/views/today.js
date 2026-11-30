@@ -10,6 +10,7 @@ import { duoCard } from './friends.js';
 import { seasonOf, seasonStats } from '../season.js';
 import { exDrawing } from '../draw.js';
 import { planRows } from './plan.js';
+import { lockCard } from './lock.js';
 
 R.day = todayK();
 const dayLabel = k => (k === todayK() ? 'Today' : k === addDays(todayK(), -1) ? 'Yesterday' : pdk(k).toLocaleDateString('en-CA', { weekday: 'long' }));
@@ -39,7 +40,7 @@ export function vToday() {
       ${on('streak') ? `<button class="hs" data-act="streakInfo"><span class="flame ${st.streak ? '' : 'cold'}">${I.flame}</span><b>${st.streak}</b><small>day streak${st.atRisk && isT ? ' · at risk' : ''}</small></button>` : ''}
       ${on('levels') ? `<button class="hs" data-act="levelInfo"><span class="lvl">${lv.level}</span><b>${rankOf(lv.level)}</b><small>${Math.floor(lv.frac * 100)}% to ${lv.level + 1}</small></button>` : ''}
       ${ss ? `<button class="hs" data-act="seasonSheet"><span class="tierdot" style="--tc:${ss.tier[2]}"></span><b>${ss.tier[0]}</b><small>Season ${se.n} · ${se.left ? se.left + ' days left' : 'last day'}</small></button>` : ''}</div></div>`;
-  h += dropCard() + duoCard();
+  h += lockCard() + dropCard() + duoCard();
 
   // Three rings: what each part of the day looks like at a glance.
   const rp = ringParts(sc);

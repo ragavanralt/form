@@ -118,6 +118,7 @@ function postHTML(p) {
   else if (p.kind === 'day') body = `<h4>${d.score >= WIN ? 'Won the day' : 'Closed out the day'} · ${d.score}</h4><span class="muted small">${d.streak ? d.streak + ' day streak' : ''}${d.parts ? ' · ' + esc(d.parts) : ''}</span>`;
   else if (p.kind === 'streak') body = `<h4>${d.n} day streak</h4>`;
   else if (p.kind === 'level') body = `<h4>Reached level ${d.level}</h4><span class="muted small">${esc(d.rank || '')}</span>`;
+  else if (p.kind === 'miss') body = `<h4>Missed: ${esc(d.miss || '')}</h4><span class="muted small">${esc(d.why || '')}</span>`;
   else if (p.kind === 'badge') body = `<h4>${esc(d.n)}</h4><span class="muted small">${esc(d.d || '')}</span>`;
   else body = `<h4>${esc(p.kind)}</h4>`;
   const rx = p.reactions || {};
@@ -125,7 +126,7 @@ function postHTML(p) {
   <div class="body2">${body}</div>
   <div class="reacts">${RX.map(e => `<button class="rx ${p.my === e ? 'on' : ''}" data-act="react" data-arg="${p.id}|${e}">${e}${rx[e] ? ' ' + rx[e] : ''}</button>`).join('')}${(p.by || []).length && p.mine ? `<span class="faint tiny">${esc(p.by.slice(0, 3).join(', '))}${p.by.length > 3 ? ' +' + (p.by.length - 3) : ''}</span>` : ''}</div></div>`;
 }
-const kindLabel = k => ({ workout: 'Workout', day: 'Day closed', streak: 'Streak', level: 'Level up', badge: 'Badge' })[k] || k;
+const kindLabel = k => ({ workout: 'Workout', day: 'Day closed', streak: 'Streak', level: 'Level up', badge: 'Badge', miss: 'Missed' })[k] || k;
 A.react = async a => {
   const [id, e] = a.split('|'); const p = Social.feed.find(x => String(x.id) === id); if (!p) return;
   const rx = p.reactions = p.reactions || {};

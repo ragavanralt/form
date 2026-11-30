@@ -60,6 +60,10 @@ export async function newVapid() {
 // At most 6 a day, at most 2 per run, nothing twice. Times are the phone's local time.
 const DEF = { morning: '08:00', meals: true, workout: true, recap: '21:30', streak: true, drop: true, friends: true };
 const MAX_DAY = 6;
+// Lock In: follow-ups until it's done, minutes after the due time (same table as js/lock.js STAGES).
+const STAGES = { hard: { meal: [0, 45, 120], wo: [0, 45, 105], cardio: [0, 90] }, brutal: { meal: [0, 30, 60, 120], wo: [0, 30, 60, 105, 165], cardio: [0, 45, 90] } };
+const hm = n => String(Math.floor(((n % 1440) + 1440) % 1440 / 60)).padStart(2, '0') + ':' + String(((n % 60) + 60) % 60).padStart(2, '0');
+const ago = n => (n >= 90 ? `${Math.round(n / 60)} hours` : `${n} min`);
 const mins = hm => { const m = /^(\d{1,2}):(\d{2})$/.exec(hm || ''); return m ? +m[1] * 60 + +m[2] : -1; };
 const first = s => String(s || 'Your friend').split(' ')[0];
 const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -77,23 +81,46 @@ export function due(dev, now = Date.now()) {
   const ps = dev.partner && dev.partner.stats || {}, duoOn = !!(dev.me && dev.partner && ps.duo === dev.me.handle && (dev.me.stats || {}).duo === dev.partner.handle);
   const theyDid = duoOn && ps.day === day && (ps.score || 0) >= 45, pname = dev.partner ? first(dev.partner.display || dev.partner.handle) : '';
   const out = [], mark = {};
-  const add = (tag, title, body, url = './') => out.push({ tag, title: cut(title, 60), body: cut(body), url });
+  const lk = p.lock && st.lock ? st.lock : null, stg = lk ? STAGES[lk.lvl] || STAGES.hard : null;
+  if (lk) { const w = mins(lk.wake), b = mins(lk.bed); if (w >= 0 && (m < w || (b > w && m >= b))) return { out: [], sent, changed: false }; if (p.morning && w >= 0 && mins(p.morning) < w) p.morning = lk.wake; }
+  // The latest follow-up that's due now and not sent; marks it and every earlier one, so a late phone gets one message, not a pile.
+  const stage = (key, base, offs) => { const b = mins(base); if (b < 0) return -1; for (let i = offs.length - 1; i >= 0; i--) { const t = b + offs[i]; if (m >= t && m < t + 40 && sent[i ? key + i : key] !== day) { for (let j = 0; j <= i; j++) mark[j ? key + j : key] = day; return i; } } return -1; };  const add = (tag, title, body, url = './') => out.push({ tag, title: cut(title, 60), body: cut(body), url });
   if (p.morning && sent.morning !== day && at(p.morning)) {
     mark.morning = day;
     const drop = st.drop && st.drop.k === day ? st.drop : null, bf = meals && meals.breakfast && meals.breakfast.plan && meals.breakfast.plan.length ? meals.breakfast.plan.join(', ') : '';
     const bits = [bf ? `Breakfast: ${bf}.` : '', p.drop ? (drop ? `Drop: ${drop.t}.` : 'Today’s drop is live.') : '', !plan && !bf ? 'Recover: walk, eat well, sleep.' : ''].filter(Boolean);
+    if (lk && today && lk.miss && lk.miss.length) add('reckon', `Yesterday you missed ${lk.miss.join(', ')}`, 'Never miss twice. Open Built and answer for it.', './?n=reckon');
+    else if (lk && !today) add('reckon', 'You owe a check-in', `Open Built and answer for yesterday.${plan ? ` ${plan} is on today.` : ''}`, './?n=reckon');
+    if (lk && today && lk.wk) { const w = lk.wk; bits.push(`Week: ${w.l}/${w.lt} lifts · ${w.c}/${w.ct} min cardio.`); if (w.lost) bits.push(`${w.lt} lifts is gone this week. Get close.`); else if (w.tight) bits.push(`${w.lt - w.l} lifts in ${w.left} days. No rest days.`); }
     add('morning', plan ? `${plan} today` : 'Rest day', bits.join(' ') || `${plan} is on the plan.`, './?n=morning');
   }
   if (p.meals && meals) ['breakfast', 'lunch', 'dinner'].forEach(t => {
-    const x = meals[t]; if (!x || sent['m_' + t] === day || !at(x.at)) return;
-    mark['m_' + t] = day;
-    if (today && x.logged) return;
-    const planned = (x.plan || []).length;
-    add('meal-' + t, cap1(t), planned ? `Planned: ${x.plan.join(', ')}${x.kcal ? ` · ${x.kcal} kcal` : ''}. Tap when you’ve eaten it.` : `${cap1(t)} time? Snap it so today counts.`, './?n=meal&t=' + t);
+    const x = meals[t]; if (!x) return;
+    const i = stage('m_' + t, x.at, lk ? stg.meal : [0]); if (i < 0 || (today && x.logged)) return;
+    const planned = (x.plan || []).length, n = cap1(t), late = m - mins(x.at), last = i === stg?.meal.length - 1;
+    if (i === 0) add('meal-' + t, n, planned ? `Planned: ${x.plan.join(', ')}${x.kcal ? ` · ${x.kcal} kcal` : ''}. Tap when you’ve eaten it.` : `${n} time? Snap it so today counts.`, './?n=meal&t=' + t);
+    else if (last && i > 2) add('meal-' + t, `Log ${t}. Now.`, lk.why || 'Ten seconds. Snap it or mark it skipped.', './?n=meal&t=' + t);
+    else if (i === 1) add('meal-' + t, `${n} still not logged`, `That was ${ago(late)} ago. Snap it now, it takes ten seconds.`, './?n=meal&t=' + t);
+    else add('meal-' + t, `${n}: ${ago(late)} late`, `Log it or mark it skipped. Unlogged meals are how plans die.${lk.why ? ' ' + lk.why : ''}`, './?n=meal&t=' + t);
   });
-  if (p.workout && plan && !trained && sent.gym !== day && at(st.woAt || '18:00')) {
-    mark.gym = day;
-    add('workout', `Time for ${plan}`, st.ghost ? `Your ghost lifted ${st.ghost} last time. Beat it.` : 'Your session is ready. Tap to start.', './?n=workout');
+  if (p.workout && plan) {
+    const wa = st.woAt || '18:00', i = stage('gym', wa, lk ? stg.wo : [0]);
+    if (i >= 0 && !trained) {
+      const last = lk && i === stg.wo.length - 1, stake = lk && lk.stake ? ` On the line: ${lk.stake}.` : '';
+      if (i === 0) add('workout', `Time for ${plan}`, st.ghost ? `Your ghost lifted ${st.ghost} last time. Beat it.` : 'Your session is ready. Tap to start.', './?n=workout');
+      else if (last) add('workout', `Last call: ${plan}`, `Start in the next hour or today goes down as a miss.${stake}`, './?n=workout');
+      else if (i === 1) add('workout', 'You’re not at the gym', `${plan} was at ${wa}. Shoes on. Go.`, './?n=workout');
+      else add('workout', `Still no ${plan}`, (lk.why || 'Every hour you wait makes it harder.') + stake, './?n=workout');
+    }
+  }
+  if (lk && today && lk.cNeed > 0) {
+    const i = stage('cardio', lk.cAt || '17:30', stg.cardio);
+    if (i >= 0) add('cardio', i === 0 ? `${lk.cNeed} min cardio today` : i === stg.cardio.length - 1 ? 'Cardio. Last call.' : 'Cardio still not done', lk.wk ? `Week: ${lk.wk.c}/${lk.wk.ct} min with ${lk.wk.left} day${lk.wk.left > 1 ? 's' : ''} left.` : 'Walk, bike, run. It all counts.', './?n=cardio');
+  }
+  if (lk && sent.bed !== day && at(hm(mins(lk.bed) - 45))) {
+    mark.bed = day;
+    const left = [...(meals ? ['breakfast', 'lunch', 'dinner'].filter(t => meals[t] && !(today && meals[t].logged)) : []), ...(plan && !trained ? [plan] : [])];
+    if (left.length) add('bed', 'Before bed', `Not done: ${left.join(', ')}. Log it now or wake up to a miss.`, './?n=late');
   }
   if ((p.recap || p.streak) && sent.evening !== day && at(p.recap || '21:30')) {
     mark.evening = day;
@@ -113,7 +140,7 @@ export function due(dev, now = Date.now()) {
     if (n.length || r.length) mark.ev = [...n, ...r].map(x => x.at).sort().pop();
     if (theyDid && score < 45 && sent.duo !== day && !out.some(o => o.tag === 'evening')) { mark.duo = day; add('duo', `${pname} did their part`, 'Your duo streak is waiting on you today.', './?n=recap'); }
   }
-  const used = sent.n && sent.n.day === day ? sent.n.c : 0, send = out.slice(0, Math.max(0, Math.min(2, MAX_DAY - used)));
+  const used = sent.n && sent.n.day === day ? sent.n.c : 0, send = out.slice(0, Math.max(0, Math.min(lk ? 3 : 2, (lk ? 30 : MAX_DAY) - used)));
   if (send.length) mark.n = { day, c: used + send.length };
   return { out: send, sent: { ...sent, ...mark }, changed: Object.keys(mark).length > 0 };
 }
@@ -169,7 +196,7 @@ export function calFeedIcs(events, now = new Date()) {
   const ev = (Array.isArray(events) ? events : []).filter(e => e && (e.a ? D.test(e.s) && D.test(e.e) : T.test(e.s) && T.test(e.e))).slice(0, 2000).map(e => [
     'BEGIN:VEVENT', `UID:built-${String(e.u).replace(/[^a-z0-9-]/gi, '')}@built`, 'DTSTAMP:' + stamp,
     e.a ? `DTSTART;VALUE=DATE:${e.s}` : `DTSTART:${e.s}`, e.a ? `DTEND;VALUE=DATE:${e.e}` : `DTEND:${e.e}`,
-    fold('SUMMARY:' + icsText(e.t)), ...(e.d ? [fold('DESCRIPTION:' + icsText(e.d))] : []), 'TRANSP:TRANSPARENT', 'END:VEVENT'].join('\r\n'));
+    fold('SUMMARY:' + icsText(e.t)), ...(e.d ? [fold('DESCRIPTION:' + icsText(e.d))] : []), 'TRANSP:TRANSPARENT', ...(e.al ? ['BEGIN:VALARM', 'ACTION:DISPLAY', fold('DESCRIPTION:' + icsText(e.t)), 'TRIGGER:PT0M', 'END:VALARM'] : []), 'END:VEVENT'].join('\r\n'));
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Built//Log//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Built', 'X-WR-CALDESC:Your workouts\\, food and days from Built', 'REFRESH-INTERVAL;VALUE=DURATION:PT1H', 'X-PUBLISHED-TTL:PT1H', ...ev, 'END:VCALENDAR'].join('\r\n') + '\r\n';
 }
 // Deno only: the HTTP entry point. pg_cron sends the shared secret in x-cron. (Turn off "Enforce JWT verification" for this function: the secret is the check.)

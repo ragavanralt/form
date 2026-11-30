@@ -4,6 +4,7 @@
 import { S, on, streak, scoreOf, hist, build } from './store.js';
 import { todayK, liftDone, routineName, planned, addDays, totals, cardioMin, tierOf, TIER_L } from './core.js';
 import { mealTimes, workoutTime, mealDay } from './habits.js';
+import { lockState, lockOn } from './lock.js';
 import { Social, rpc } from './social.js';
 
 const K = 'form2:push';
@@ -27,7 +28,7 @@ export const NOTIF_KINDS = [
 ];
 function prefs() {
   const n = S.settings.notif || {}, r = S.settings.remind || {}, o = k => n[k] !== false;
-  return { morning: o('morning') ? r.morning || '08:00' : '', meals: o('meals') && S.modules.food, workout: o('workout') && S.modules.train, recap: o('recap') ? r.evening || '21:30' : '', streak: o('streak') && on('streak'), drop: on('drop'), friends: o('friends') && on('friends') };
+  return { morning: o('morning') ? r.morning || '08:00' : '', meals: o('meals') && S.modules.food, workout: o('workout') && S.modules.train, recap: o('recap') ? r.evening || '21:30' : '', streak: o('streak') && on('streak'), drop: on('drop'), friends: o('friends') && on('friends'), lock: lockOn(S) };
 }
 function state() {
   const t = todayK(), sc = scoreOf(t), st = streak(), d = S.days[t];
@@ -45,7 +46,7 @@ function state() {
   if (S.modules.cardio && cardioMin(d || {})) parts.push([`${cardioMin(d)} min cardio`, 1]);
   const mt = mealTimes(S, t), wt = workoutTime(S, t), tmr = addDays(t, 1);
   return { day: t, score: sc.total, tier: TIER_L[tierOf(sc.total)], streak: st.streak, trained: liftDone(d), plan, drop, cold, ghost: last ? Math.round(last.vol).toLocaleString('en-CA') + ' ' + (S.profile.units || 'kg') : '',
-    parts, meals: mealDay(S, t, mt), woAt: wt.at, tmr: { day: tmr, meals: mealDay(S, tmr, mt), planned: (S.days[tmr] && (S.days[tmr].plan || []).length) || 0 } };
+    parts, meals: mealDay(S, t, mt), woAt: wt.at, tmr: { day: tmr, meals: mealDay(S, tmr, mt), planned: (S.days[tmr] && (S.days[tmr].plan || []).length) || 0 }, lock: lockState(S, t) };
 }
 let dropText = () => '';
 export const setDropText = f => { dropText = f; };

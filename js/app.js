@@ -16,6 +16,7 @@ import { wrappedDue } from './season.js';
 import { openWrapped } from './views/wrapped.js';
 import { pushSync, prepPush } from './push.js';
 import { calSync } from './calsync.js';
+import { lockGate, reckonOpen, lockAsk } from './views/lock.js';
 FX.on = () => on('celebrate');
 afterSave.push(pushSync, () => calSync());
 
@@ -62,12 +63,14 @@ function wake() {
   if (todayK() !== lastDay) { lastDay = todayK(); R.day = todayK(); render(); }
   if (Social.on && on('friends')) refresh().then(() => setTimeout(awaySheet, 300));
   pushSync();
+  setTimeout(() => { if (!reckonOpen()) lockGate(); }, 500);
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake(); });
 setInterval(() => { if (todayK() !== lastDay) wake(); }, 60000);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
 
-// A tapped notification opens the screen it is about: ?n=meal&t=lunch, ?n=workout, ?n=recap, ?n=morning, ?n=friends, ?n=plan
+// A tapped notification opens the screen it is about: ?n=meal&t=lunch, ?n=workout, ?n=recap, ?n=morning, ?n=friends, ?n=plan,
+// and for Lock In ?n=reckon (yesterday's misses), ?n=late (what's overdue), ?n=cardio
 function openFromNotification(url) {
   let q; try { q = new URL(url, location.href).searchParams; } catch (e) { return; }
   const n = q.get('n'); if (!n || !S.onboarded) return;
@@ -76,6 +79,9 @@ function openFromNotification(url) {
     else if (n === 'workout') { A.go('train'); A.startPlanned(); }
     else if (n === 'recap') { A.go('today'); A.closeDay(); }
     else if (n === 'plan') A.planMeals();
+    else if (n === 'reckon') { A.go('today'); A.reckon(); }
+    else if (n === 'late') { A.go('today'); if (!lockGate(true)) A.go('today'); }
+    else if (n === 'cardio') { A.go('today'); A.cardio(); }
     else if (n === 'friends' && on('friends')) A.go('friends');
     else A.go('today');
   }, 700);
@@ -95,7 +101,7 @@ async function boot() {
   initAI();
   checkRewards();
   // On open, at most one thing pops up: a finished season's Wrapped, then last week's recap, then what friends did.
-  const popup = () => { if (!S.onboarded || !$('#sheetwrap').hidden) return; const sn = on('seasons') ? wrappedDue(S) : 0; if (sn) { openWrapped(sn, true); return; } const ws = on('recap') ? recapDue() : null; if (ws) { openRecap(ws); return; } if (on('friends')) awaySheet(); };
+  const popup = () => { if (!S.onboarded || !$('#sheetwrap').hidden) return; if (reckonOpen() || lockAsk() || lockGate()) return; const sn = on('seasons') ? wrappedDue(S) : 0; if (sn) { openWrapped(sn, true); return; } const ws = on('recap') ? recapDue() : null; if (ws) { openRecap(ws); return; } if (on('friends')) awaySheet(); };
   if (Social.on) { await refresh(); handleAddParam(); setTimeout(popup, 600); }
   else { ping().then(() => { if (R.cur === 'friends') vFriends(); }); handleAddParam(); setTimeout(popup, 600); }
   pushSync(); prepPush(); calSync(2000);
