@@ -6,6 +6,7 @@ import { Social, ping, signup, login, logout, updateMe, loadFriends, addFriend, 
 import { findEx, MUSCLES } from '../exercises.js';
 import { holdString, duoStreak } from '../duo.js';
 import { on } from '../store.js';
+import { artFriends } from '../art.js';
 
 const RX = ['🔥', '💪', '👏', '😤'];
 // Reactions are stored as emoji (that's what the server and older clients send); they're shown as words.
@@ -21,7 +22,7 @@ export function vFriends() {
   const inb = Social.inbox || {};
   const req = (inb.requests || Social.incoming || []);
   if (req.length) h += `<div class="card"><div class="chd"><h3>Friend requests</h3></div><div class="list">${req.map(u => `<div class="li">${avatar(u.avatar, 'md', u.display)}<span><span class="t">${name(u)}</span><span class="s">@${esc(u.handle)}</span></span><span class="row" style="gap:6px"><button class="btn xs" data-act="frAccept" data-arg="${esc(u.handle)}">Accept</button><button class="btn xs ghost" data-act="frDecline" data-arg="${esc(u.handle)}">${I.x}</button></span></div>`).join('')}</div></div>`;
-  if (!Social.friends.length && !req.length) h += `<div class="empty"><b>Add your first friend</b><span>A league needs at least two.</span><button class="btn sm mt" data-act="inviteSheet">Invite friends</button></div>`;
+  if (!Social.friends.length && !req.length) h += `<div class="empty">${artFriends()}<b>Add your first friend</b><span>A league needs at least two.</span><button class="btn sm mt" data-act="inviteSheet">Invite friends</button></div>`;
   else h += vsCard() + leagueCard();
   h += `<div class="seg">${[['feed', 'Feed'], ['inbox', 'Inbox' + (newCount() ? ' · ' + newCount() : '')]].map(([k, n]) => `<button class="${F.tab === k ? 'on' : ''}" data-act="frTab" data-arg="${k}">${n}</button>`).join('')}</div>`;
   h += F.tab === 'feed' ? feedHTML() : inboxHTML();
@@ -31,8 +32,8 @@ const newCount = () => { const i = Social.inbox || {}; return (i.nudges || []).f
 
 function joinHTML() {
   if (Social.status === 'nosetup') return `<div class="card"><div class="empty"><b>Friends server not set up yet</b><span class="small">Everything else works on your own. To turn on friends, run <code>supabase/form-schema.sql</code> once in your Supabase project (SQL Editor → Run). It takes about a minute.</span><button class="btn sm ghost mt" data-act="refreshSocial">Check again</button></div></div>`;
-  if (Social.status === 'down') return `<div class="card"><div class="empty"><b>Can’t reach the friends server</b><span class="small">You might be offline. Everything you log is saved on this phone.</span><button class="btn sm ghost mt" data-act="refreshSocial">Try again</button></div></div>`;
-  return `<div class="card">
+  if (Social.status === 'down') return `<div class="card"><div class="empty">${I.cloud}<b>Can’t reach the friends server</b><span class="small">You might be offline. Everything you log is saved on this phone.</span><button class="btn sm ghost mt" data-act="refreshSocial">Try again</button></div></div>`;
+  return `<div class="card">${artFriends()}
     <div class="feats"><div class="feat"><span class="fi">${I.bell}</span><span><b>Know when they train</b><span>See who trained today.</span></span></div>
     <div class="feat"><span class="fi">${I.wave}</span><span><b>Nudge, cheer, flex</b><span>One tap to push a friend.</span></span></div>
     <div class="feat"><span class="fi">${I.trophy}</span><span><b>Weekly league</b><span>Highest week wins.</span></span></div>
@@ -113,7 +114,7 @@ function vsCard() {
 /* ---------- feed ---------- */
 function feedHTML() {
   if (F.loading && !Social.feed.length) return `<div class="col"><div class="skel" style="height:96px"></div><div class="skel" style="height:96px"></div></div>`;
-  if (!Social.feed.length) return `<div class="empty"><b>Nothing yet</b><span>Workouts, PRs, streaks and closed days from you and your friends land here.</span></div>`;
+  if (!Social.feed.length) return `<div class="empty">${I.run}<b>Nothing yet</b><span>Workouts, PRs, streaks and closed days from you and your friends land here.</span></div>`;
   return `<div class="feed">${Social.feed.map(postHTML).join('')}</div>`;
 }
 function postHTML(p) {
@@ -127,7 +128,7 @@ function postHTML(p) {
   else if (p.kind === 'badge') body = `<h4>${esc(d.n)}</h4><span class="muted small">${esc(d.d || '')}</span>`;
   else body = `<h4>${esc(p.kind)}</h4>`;
   const rx = p.reactions || {};
-  return `<div class="post ${p.kind === 'miss' ? 'miss' : ''}"><div class="ph">${p.mine ? meAv(u, 'md') : avatar(u.avatar, 'md', u.display)}<span><b>${p.mine ? 'You' : name(u)}</b><span>${ago(p.at)} · ${kindLabel(p.kind)}</span></span>${!p.mine ? `<button class="chev" data-act="friend" data-arg="${esc(u.handle)}" aria-label="Profile">${I.chev}</button>` : '<span></span>'}</div>
+  return `<div class="post ${p.kind === 'miss' ? 'miss' : p.kind === 'workout' ? 'c-train' : ''}"><div class="ph">${p.mine ? meAv(u, 'md') : avatar(u.avatar, 'md', u.display)}<span><b>${p.mine ? 'You' : name(u)}</b><span>${ago(p.at)} · ${kindLabel(p.kind)}</span></span>${!p.mine ? `<button class="chev" data-act="friend" data-arg="${esc(u.handle)}" aria-label="Profile">${I.chev}</button>` : '<span></span>'}</div>
   <div class="body2">${body}</div>
   <div class="reacts">${RX.map(e => `<button class="rx ${p.my === e ? 'on' : ''}" data-act="react" data-arg="${p.id}|${e}">${RXL[e]}${rx[e] ? ' ' + rx[e] : ''}</button>`).join('')}${(p.by || []).length && p.mine ? `<span class="faint tiny">${esc(p.by.slice(0, 3).join(', '))}${p.by.length > 3 ? ' +' + (p.by.length - 3) : ''}</span>` : ''}</div></div>`;
 }
@@ -147,7 +148,7 @@ function inboxHTML() {
   (i.nudges || []).forEach(n => items.push({ at: n.at, new: n.new, h: `${avatar(n.from.avatar, 'sm', n.from.display)}<span><b>${nudgeText(n)}</b><span class="faint small" style="display:block">${ago(n.at)}${n.msg ? ' · “' + esc(n.msg) + '”' : ''}</span></span>${n.kind === 'nudge' || n.kind === 'flex' ? `<button class="btn xs ghost" data-act="sendNudge" data-arg="${esc(n.from.handle)}|${n.kind === 'flex' ? 'flex' : 'cheer'}">${n.kind === 'flex' ? 'Flex back' : 'On it'}</button>` : '<span></span>'}` }));
   (i.reactions || []).forEach(r => items.push({ at: r.at, new: r.new, h: `${avatar(r.from.avatar, 'sm', r.from.display)}<span><b>${name(r.from)}: ${esc(RXL[r.emoji] || r.emoji)} on your ${kindLabel(r.kind).toLowerCase()}</b><span class="faint small" style="display:block">${ago(r.at)}${r.data && r.data.name ? ' · ' + esc(r.data.name) : ''}</span></span><span></span>` }));
   items.sort((a, b) => new Date(b.at) - new Date(a.at));
-  if (!items.length) return `<div class="empty"><b>All quiet</b><span>Nudges and reactions from friends show up here.</span></div>`;
+  if (!items.length) return `<div class="empty">${I.bell}<b>All quiet</b><span>Nudges and reactions from friends show up here.</span></div>`;
   return `<div class="inbox">${items.map(x => `<div class="inb ${x.new ? 'new' : ''}">${x.h}</div>`).join('')}</div>`;
 }
 const nudgeText = n => ({ nudge: `${name(n.from)} nudged you`, flex: `${name(n.from)} is flexing on you`, cheer: `${name(n.from)} is cheering you on`, challenge: `${name(n.from)} challenged you` })[n.kind] || name(n.from);

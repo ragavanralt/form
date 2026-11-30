@@ -111,3 +111,13 @@ export function arings(items, size = 150, stroke = 16, gap = 3) {
   });
   return `<svg class="rings" viewBox="0 0 ${size} ${size}" aria-hidden="true">${out}</svg>`;
 }
+
+// Gauge arc (Built style): one 270° arc with square ends and a tick every 25%, no nested rings.
+// f: 0..1. The track, fill and ticks take their colours from CSS (.garc .atrack/.afill/.atick).
+export function garc(f, size = 64, stroke = 7) {
+  const c = size / 2, r = c - stroke / 2 - 3, sweep = 270, start = 135, v = Math.max(0, Math.min(1, f || 0));
+  const pt = (a, rr = r) => [c + rr * Math.cos((a * Math.PI) / 180), c + rr * Math.sin((a * Math.PI) / 180)];
+  const arc = (a0, a1) => { const [x0, y0] = pt(a0), [x1, y1] = pt(a1); return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`; };
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map(t => { const a = start + t * sweep, [x0, y0] = pt(a, r + stroke / 2 + 0.5), [x1, y1] = pt(a, r + stroke / 2 + 3); return `<line x1="${x0.toFixed(2)}" y1="${y0.toFixed(2)}" x2="${x1.toFixed(2)}" y2="${y1.toFixed(2)}" class="atick"/>`; }).join('');
+  return `<svg class="garc" viewBox="0 0 ${size} ${size}" aria-hidden="true"><path d="${arc(start, start + sweep)}" class="atrack" stroke-width="${stroke}"/>${v > 0.004 ? `<path d="${arc(start, start + Math.max(1, v * sweep))}" class="afill" stroke-width="${stroke}"/>` : ''}${ticks}</svg>`;
+}

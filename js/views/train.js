@@ -9,6 +9,7 @@ import { levelUps } from '../build.js';
 import { line, spark } from '../charts.js';
 import { aiOn, importWorkouts, errMsg } from '../ai.js';
 import { postWorkout } from './friends.js';
+import { artRest, artWorkouts } from '../art.js';
 
 const exInfo = n => findEx(n, S.customEx) || { n, p: ['other'], s: [], e: '', c: '' };
 const thumb = n => exDrawing(exInfo(n));
@@ -21,21 +22,22 @@ export function vTrain() {
   x += `<div class="week">${wkDays.map(k => { const fx = planned(S, k), done = liftDone(get(k)); return `<button class="wd ${k === t ? 'today' : ''} ${done ? 'done' : ''}" data-act="planDay" data-arg="${k}"><span>${DOW[pdk(k).getDay()][0]}</span><b>${pdk(k).getDate()}</b><i class="d ${done ? 'done' : fx === 'rest' ? '' : k < t ? 'miss' : 'plan'}"></i></button>`; }).join('')}</div>`;
   const d = get(t), fx = planned(S, t);
   const aw = activeWo();
-  if (aw) x += `<button class="hcard c-train" data-act="openSession"><div class="hh"><span>${I.timer}In progress</span><i>${I.chev}</i></div><div class="vv">${esc(aw.name)}</div></button>`;
+  if (aw) x += `<button class="hcard c-train hero" data-act="openSession"><div class="hh"><span>${I.timer}In progress</span><i>${I.chev}</i></div><div class="vv">${esc(aw.name)}</div></button>`;
   else if (liftDone(d)) x += `<button class="hcard c-train" data-act="sessionDetail" data-arg="${t}"><div class="hh"><span>${I.check}Done today</span><i>${I.chev}</i></div><div class="vv">${esc(d.wo.name)}</div></button>`;
-  else if (fx !== 'rest') { const r = S.routines.find(q => q.id === fx); x += `<div class="hcard c-train"><div class="hh"><span>${I.dumb}Today</span><i>${r ? r.ex.length + ' exercises' : ''}</i></div><div class="vv">${esc(routineName(S, fx))}</div><div class="row mt"><button class="btn grow" data-act="startPlanned">${I.play} Start</button><button class="btn ghost" data-act="pickWorkout">Other</button></div></div>`; }
-  else x += `<button class="hcard c-train" data-act="pickWorkout"><div class="hh"><span>${I.moon}Rest day</span><i>Train anyway${I.chev}</i></div><div class="vv">Recover</div></button>`;
+  else if (fx !== 'rest') { const r = S.routines.find(q => q.id === fx); x += `<div class="hcard c-train hero"><div class="hh"><span>${I.dumb}Today</span><i>${r ? r.ex.length + ' exercises' : ''}</i></div><div class="vv">${esc(routineName(S, fx))}</div><div class="row mt"><button class="btn grow" data-act="startPlanned">${I.play} Start</button><button class="btn ghost" data-act="pickWorkout">Other</button></div></div>`; }
+  else { const art = h.sessions.length ? artRest() : ''; x += `<button class="hcard c-train${art ? ' wrest' : ''}" data-act="pickWorkout"><div class="hh"><span>${I.moon}Rest day</span><i>Train anyway${I.chev}</i></div>${art}<div class="vv">Recover</div>${art ? '<span class="sub2">Nothing planned today. Muscle grows on days like this.</span>' : ''}</button>`; }
   const vol = {}; h.sessions.filter(s => s.date >= ws).forEach(s => s.ex.forEach(e => { const info = exInfo(e.name); info.p.forEach(m => { vol[m] = (vol[m] || 0) + e.sets; }); info.s.forEach(m => { vol[m] = (vol[m] || 0) + e.sets * 0.5; }); }));
   const hv = {}; Object.keys(vol).forEach(m => { hv[m] = Math.min(1, vol[m] / 12); });
   x += `<div class="hcard c-train"><div class="hh"><span>${I.target}This week</span></div><div class="exhero" style="padding:4px 0 0">${heatMap(hv)}</div></div>`;
   x += `<div class="sect"><h2>Routines</h2><button class="link" data-act="routineNew">New</button></div>`;
   x += S.routines.length ? `<div class="card tight"><div class="list">${S.routines.map(r => { const days = Object.entries(S.plan).filter(([, v]) => v === r.id).map(([k2]) => DOW[k2]); return `<button class="exrow" data-act="routine" data-arg="${r.id}"><span class="th">${thumb((r.ex[0] || {}).name || 'Lat Pulldown')}</span><span><b>${esc(r.name)}</b><span>${days.length ? days.join(' · ') : r.ex.length + ' exercises'}</span></span><span class="chev">${I.chev}</span></button>`; }).join('')}</div></div><button class="btn line wide" data-act="programs">Browse programs</button>`
-    : `<div class="card empty">${I.dumb}<b>No routines yet</b><div class="row wrap" style="justify-content:center"><button class="btn sm" data-act="programs">Programs</button><button class="btn sm ghost" data-act="importSheet">Import</button></div></div>`;
+    : `<div class="card empty">${I.dumb}<b>No routines yet</b><span>Pick a program or import your own.</span><div class="row wrap"><button class="btn sm" data-act="programs">Programs</button><button class="btn sm ghost" data-act="importSheet">Import</button></div></div>`;
   if (h.sessions.length) {
     const top = Object.entries(h.map).sort((a, b) => b[1].length - a[1].length).slice(0, 6);
     x += `<div class="sect"><h2>Lifts</h2></div><div class="card tight"><div class="list">${top.map(([n, rows]) => `<button class="exrow" data-act="exDetail" data-arg="${esc(n)}"><span class="th">${thumb(n)}</span><span><b>${esc(n)}</b><span>${rows.at(-1).top.w} × ${rows.at(-1).top.r}</span></span><span>${spark(rows.slice(-10).map(r => r.e1), { w: 64, h: 24 })}</span></button>`).join('')}</div></div>`;
     x += `<div class="sect"><h2>History</h2><button class="link" data-act="histAll">All</button></div><div class="card tight"><div class="list">${h.sessions.slice(-5).reverse().map(s => `<button class="li noic" data-act="sessionDetail" data-arg="${s.date}"><span><span class="t">${esc(s.name)}</span><span class="s">${pdk(s.date).toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric' })}${s.prs ? ' · ' + s.prs + ' PR' : ''}</span></span><span class="r">${fmt(s.vol)} ${unit()}</span></button>`).join('')}</div></div>`;
   }
+  else x += `<div class="sect"><h2>History</h2></div><div class="empty">${artWorkouts()}<b>No workouts yet</b><span>Finish your first session and your lifts, records and volume show up here.</span></div>`;
   x += `<button class="btn ghost wide mt" data-act="logPast">${I.plus} Log a past workout</button>`;
   $('#v-train').innerHTML = x;
 }
@@ -174,9 +176,9 @@ function sessionHTML(w) {
   const head = EDK
     ? `<div class="lab mt">${pdk(EDK).toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric' })}</div><div class="field mt"><span>Duration (minutes)</span><input type="number" inputmode="numeric" value="${w.end && w.start ? Math.round((w.end - w.start) / 60000) : ''}" placeholder="60" data-ch="woDur"></div>`
     : `<div class="wohead mt"><button class="big${Date.now() - w.start >= 3600000 ? ' h' : ''}" id="welap" data-act="woTime" aria-label="Fix the start time">${clockOf(w.start)}</button><div class="gx"><span class="lab">Elapsed</span><span class="cmp">${pd >= 60000 && pd < 6 * 3600000 ? `Last ${esc(w.name)} <b>${clock(pd)}</b><br>` : ''}<button data-act="restSet">Rest <b>${restLbl(S.settings.rest)}</b> per set</button></span></div></div>`;
-  return `${head}
+  return `<div class="wohero c-train">${head}
   <div class="hstats"><div class="hs"><small>Sets</small><b>${done}<em>/ ${all}</em></b></div><div class="hs"><small>Volume</small><b>${fmt(vol)}<em>${unit()}</em></b></div><div class="hs"><small>PRs</small><b>${prs}</b></div></div>
-  ${all ? `<div class="setbar" aria-label="${done} of ${all} sets">${w.ex.map(e => e.sets.map(s => `<i class="${s.pr ? 'p' : s.done ? 'f' : ''}"></i>`).join('')).join('<i class="g"></i>')}</div>` : ''}
+  ${all ? `<div class="setbar" aria-label="${done} of ${all} sets">${w.ex.map(e => e.sets.map(s => `<i class="${s.pr ? 'p' : s.done ? 'f' : ''}"></i>`).join('')).join('<i class="g"></i>')}</div>` : ''}</div>
   ${ghostBar(w)}
   <div class="session mt2">${w.ex.map((e, i) => { const o = overload(h, e.name, e.reps, t); const exDone = e.sets.length && e.sets.every(s => s.done); return `<div class="sx ${exDone ? 'done' : ''}">
     <div class="sxh"><button class="th" data-act="exDetail" data-arg="${esc(e.name)}">${thumb(e.name)}</button><span><b>${esc(e.name)}</b><span>${e.sets.length} × ${esc(e.reps)}${e.rest ? ' · rest ' + restLbl(e.rest) : ''}</span></span><button class="x" data-act="exMenu" data-arg="${i}" aria-label="Exercise options">${I.dots}</button></div>
@@ -319,10 +321,10 @@ export function paintDock() {
   if (REST.end > Date.now()) {
     const left = Math.ceil((REST.end - Date.now()) / 1000), nx = w ? w.ex.flatMap(e => e.sets.map((x, j) => ({ e, x, j }))).find(q => !q.x.done) : null;
     dk.hidden = false; dk.style.bottom = ''; dk.style.zIndex = sheetOpen ? 66 : 29;
-    dk.innerHTML = `<div class="dock"><span><span class="lab">Rest</span><span class="t" id="restT">${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}</span></span><span><span class="lab ell">${nx ? `Next: ${esc(nx.e.name)} ${nx.x.k === 'W' ? 'W' : nx.j + 1 - nx.e.sets.slice(0, nx.j).filter(y => y.k === 'W').length}` : 'Last set done'}</span><span class="meter"><i id="restM" style="width:${REST.total ? Math.min(100, (1 - left / REST.total) * 100) : 0}%"></i></span></span><span class="row" style="gap:6px"><button class="btn xs" data-act="restAdd" data-arg="-15">−15</button><button class="btn xs" data-act="restAdd" data-arg="15">+15</button><button class="btn xs solid" data-act="restSkip">Skip</button></span></div>`; return;
+    dk.innerHTML = `<div class="dock c-train"><span><span class="lab">Rest</span><span class="t" id="restT">${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}</span></span><span><span class="lab nx">${nx ? `Next: ${esc(nx.e.name)} ${nx.x.k === 'W' ? 'W' : nx.j + 1 - nx.e.sets.slice(0, nx.j).filter(y => y.k === 'W').length}` : 'Last set done'}</span><span class="meter"><i id="restM" style="width:${REST.total ? Math.min(100, (1 - left / REST.total) * 100) : 0}%"></i></span></span><span class="row" style="gap:6px"><button class="btn xs" data-act="restAdd" data-arg="-15">−15</button><button class="btn xs" data-act="restAdd" data-arg="15">+15</button><button class="btn xs solid" data-act="restSkip">Skip</button></span></div>`; return;
   }
-  if (CL && !sheetOpen) { dk.hidden = false; dk.style.bottom = ''; dk.style.zIndex = 29; dk.innerHTML = `<button class="dock go" data-act="cardioOpen"><span><span class="lab">${CL.run ? 'Cardio' : 'Paused'}</span><span class="t" id="ctD">${clock(cardioMs())}</span></span><span><b class="ell">${esc(CL.type)}</b><span class="lab">Tap to open</span></span><span class="chev">${I.chev}</span></button>`; return; }
-  if (w && !sheetOpen) { dk.hidden = false; dk.style.bottom = ''; dk.style.zIndex = 29; dk.innerHTML = `<button class="dock go" data-act="openSession"><span><span class="lab">Workout</span><span class="t">${clockOf(w.start).replace(/:\d\d$/, '')}</span></span><span><b class="ell">${esc(w.name)}</b><span class="lab">Tap to continue</span></span><span class="chev">${I.chev}</span></button>`; return; }
+  if (CL && !sheetOpen) { dk.hidden = false; dk.style.bottom = ''; dk.style.zIndex = 29; dk.innerHTML = `<button class="dock go c-move" data-act="cardioOpen"><span><span class="lab">${CL.run ? 'Cardio' : 'Paused'}</span><span class="t" id="ctD">${clock(cardioMs())}</span></span><span><b class="ell">${esc(CL.type)}</b><span class="lab">Tap to open</span></span><span class="chev">${I.chev}</span></button>`; return; }
+  if (w && !sheetOpen) { dk.hidden = false; dk.style.bottom = ''; dk.style.zIndex = 29; dk.innerHTML = `<button class="dock go c-train" data-act="openSession"><span><span class="lab">Workout</span><span class="t">${clockOf(w.start).replace(/:\d\d$/, '')}</span></span><span><b class="ell">${esc(w.name)}</b><span class="lab">Tap to continue</span></span><span class="chev">${I.chev}</span></button>`; return; }
   dk.hidden = true; dk.innerHTML = '';
 }
 A.restAdd = n => { REST.end += +n * 1000; if (REST.end <= Date.now()) endRest(); else tick(); };
@@ -333,7 +335,7 @@ A.importSheet = () => openSheet('import', 'Import your training', `<p class="mut
   <textarea id="imtx" placeholder="Push: Incline DB press 3x8, Pec deck 2x12…&#10;or&#10;Oct 12 Bench 185x5, 185x5, 175x7…" style="min-height:150px"></textarea>
   <div class="row mt"><button class="btn ghost grow" data-act="imPics">${I.cam} Add screenshots</button></div><div id="impics" class="faint small mt"></div>
   ${aiOn() ? '' : '<div class="note mt">Turn on AI in Settings to import. It takes a free Gemini key.</div>'}
-  <button class="btn wide mt2" data-act="imGo" ${aiOn() ? '' : 'disabled'}>${I.spark} Read it</button>`, { full: true });
+  <button class="btn wide mt2" data-act="imGo" ${aiOn() ? '' : 'disabled'}>${I.ai} Read it</button>`, { full: true });
 let IMF = [];
 A.imPics = async () => { IMF = await pickFiles('image/*', true); $('#impics').textContent = IMF.length ? IMF.length + ' screenshot' + (IMF.length > 1 ? 's' : '') + ' attached' : ''; };
 let IMR = null;

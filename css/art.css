@@ -1,0 +1,93 @@
+/* Graphics for the Built style: exercise drawings (js/draw.js), the body maps (js/body.js) and the spot
+   illustrations (js/art.js). Load after built.css. Colour only under [data-skin="built"], so Lock In keeps its mono drawings.
+   Drawing grammar (colour-research.md): figure in ink, the working limbs and the kit in Cobalt, rounded strokes, flat. */
+
+/* ---------- exercise drawings ---------- */
+:root[data-skin="built"] .exd{
+  --fig:color-mix(in oklab,var(--ink) 86%,var(--bg));
+  --wk:var(--train-l);
+  --far:color-mix(in oklab,var(--ink) 32%,var(--train-n));
+  --kit:color-mix(in oklab,var(--train-l) 58%,var(--train-n));
+  --prp:color-mix(in oklab,var(--train-l) 20%,var(--train-n));
+  --gh:color-mix(in oklab,var(--train-l) 30%,var(--train-n));
+}
+:root[data-skin="built"] .exd :is(.lb,.tor){stroke:var(--fig);stroke-linecap:round;stroke-linejoin:round}
+:root[data-skin="built"] .exd .lb{stroke-width:5.4}
+:root[data-skin="built"] .exd .lb.far{opacity:1;stroke:var(--far)}
+:root[data-skin="built"] .exd path.tor{stroke-width:9}
+:root[data-skin="built"] .exd .tor[d$="Z"]{fill:var(--fig);stroke-width:5}
+:root[data-skin="built"] .exd .hd{fill:var(--fig)}
+:root[data-skin="built"] .exd :is(.lb,.tor).wk{stroke:var(--wk)}
+:root[data-skin="built"] .exd .tor.wk[d$="Z"]{fill:var(--wk)}
+/* the kit: a cobalt tint, with a crisp cobalt edge */
+:root[data-skin="built"] .exd .eq{fill:var(--kit);stroke:var(--wk);stroke-width:1.2}
+:root[data-skin="built"] .exd .eq.plate{fill:var(--kit);stroke:var(--wk);stroke-width:1.6}
+:root[data-skin="built"] .exd .eq.hub{fill:var(--wk);stroke:none}
+:root[data-skin="built"] .exd .eq.ring{fill:none;stroke:var(--wk);stroke-width:2.4}
+:root[data-skin="built"] .exd .eq.bar{stroke:var(--wk);stroke-width:3;stroke-linecap:round}
+:root[data-skin="built"] .exd .eq.rope{fill:none;stroke:var(--wk);stroke-width:2;stroke-dasharray:4 3;stroke-linecap:round}
+:root[data-skin="built"] .exd .cab{stroke:var(--kit);stroke-width:1.2}
+:root[data-skin="built"] .exd .pad{fill:var(--kit)}
+:root[data-skin="built"] .exd .prop{fill:var(--prp);stroke:var(--prp);stroke-linecap:round}
+:root[data-skin="built"] .exd line.prop{fill:none}
+:root[data-skin="built"] .exd .floor{stroke:var(--prp);stroke-width:1.5;stroke-linecap:round}
+/* the other end of the rep: a ghost of the working limbs, and the dotted path between */
+:root[data-skin="built"] .exd .ghost{opacity:1}
+:root[data-skin="built"] .exd .ghost :is(.lb,.tor){stroke:var(--gh);stroke-linecap:round;stroke-linejoin:round}
+:root[data-skin="built"] .exd .ghost .tor[d$="Z"]{fill:var(--gh)}
+:root[data-skin="built"] .exd .trail{stroke:var(--wk);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:0 3.4}
+:root[data-skin="built"] .exd .trail0{fill:var(--wk)}
+/* thumbnails are too small for the ghost: figure and kit only */
+:root[data-skin="built"] :is(.exrow,.sxh) .th .exd .ghost{opacity:0}
+
+/* ---------- body maps: a crisp outline, untrained muscles open and pale, levels in four Cobalt steps ---------- */
+:root[data-skin="built"] .body{
+  --bm0:color-mix(in oklab,var(--ink) 9%,var(--bg));
+  --bmn:color-mix(in oklab,var(--ink) 5%,var(--bg));
+  --bol:color-mix(in oklab,var(--ink) 17%,var(--bg));
+  --bmc:var(--train);
+}
+:root[data-skin="built"][data-theme="light"] .body{
+  --bm0:color-mix(in oklab,#fff 62%,var(--bg));
+  --bmn:color-mix(in oklab,#fff 30%,var(--bg));
+  --bol:color-mix(in oklab,var(--ink) 24%,var(--bg));
+  --bmc:var(--train-l);
+}
+:root[data-skin="built"] .body .ol{fill:var(--bol);stroke:var(--bol);stroke-width:1.1;stroke-linejoin:round}
+:root[data-skin="built"] .body .m{fill:var(--bm0);stroke:var(--bol);stroke-width:.35;stroke-linejoin:round}
+:root[data-skin="built"] .body .m.n{fill:var(--bmn)}
+:root[data-skin="built"] .body .m:is(.l1,.h1){fill:color-mix(in oklab,var(--bmc) 30%,var(--bm0))}
+:root[data-skin="built"] .body .m:is(.l2,.lo){fill:color-mix(in oklab,var(--bmc) 52%,var(--bm0))}
+:root[data-skin="built"] .body .m:is(.l3,.h2){fill:color-mix(in oklab,var(--bmc) 76%,var(--bm0))}
+:root[data-skin="built"] .body .m:is(.l4,.h3,.hi){fill:var(--bmc)}
+/* trained today: full Cobalt with an ink edge */
+:root[data-skin="built"] .body .m.td{fill:var(--bmc);stroke:var(--ink);stroke-width:.8}
+/* cooling off: the level's tint, hatched, so it reads as fading without a new colour */
+:root[data-skin="built"] .body .m.cl{fill:url(#bmhatch)}
+:root[data-skin="built"] .body .hb{fill:color-mix(in oklab,var(--bmc) 18%,var(--bm0))}
+:root[data-skin="built"] .body .hl{fill:color-mix(in oklab,var(--bmc) 62%,var(--bm0))}
+:root[data-skin="built"] .body .bl{fill:var(--ink3)}
+:root[data-skin="built"] .body .m.bm{cursor:pointer}
+@media (hover:hover){:root[data-skin="built"] .body .m.bm:hover{stroke:var(--ink);stroke-width:1}}
+
+/* ---------- spot illustrations (js/art.js): mono everywhere, the category accent in Built ---------- */
+.art{display:block;width:132px;height:auto;margin:0 auto;overflow:visible}
+.art .a-bd{fill:var(--s1)}
+.art .a-in{fill:var(--ink)}
+.art .a-ln{fill:var(--bg);stroke:var(--ink);stroke-width:2}
+.art .a-ac{fill:var(--ink3)}
+.art :is(.a-ring,.a-edge){fill:none;stroke:var(--ink);stroke-width:2}
+.art .a-dsh{fill:none;stroke:var(--ink3);stroke-width:2;stroke-dasharray:4 3.5;stroke-linecap:round}
+:root[data-skin="built"] .art .a-bd{fill:var(--cn,var(--s1))}
+:root[data-skin="built"] .art .a-ac{fill:var(--cf,var(--ink3))}
+:root[data-skin="built"] .art .a-dsh{stroke:var(--ink2)}
+
+/* where the illustrations sit: above the empty-state text, left-aligned with it */
+.empty>svg.art,:root[data-skin="built"] .empty>svg.art{display:block;width:132px;height:auto;margin:0 0 16px;color:inherit}
+:is(.fempty,.sempty,.pempty){border-top:0;padding-top:4px}
+.pempty{padding-bottom:0}
+.sempty{padding-bottom:18px}
+.pempty+p{margin-top:8px}
+.wrest>.art,.bart>.art,.card>.art{margin:8px 0 4px}
+.bart{padding:6px 0 4px}
+.card>.art+.feats{margin-top:8px}

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="dark" data-skin="built">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -18,10 +18,13 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@75..125,200..900&family=JetBrains+Mono:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/screens.css">
+<link rel="stylesheet" href="css/built.css">
+<link rel="stylesheet" href="css/art.css">
 <script>
-  // Paint the right theme before the app loads, so there is no flash.
-  try { const s = JSON.parse(localStorage.getItem('form2:state') || '{}').settings || {}; const t = new URLSearchParams(location.search).get('theme') || s.theme || 'dark';
-    document.documentElement.dataset.theme = t === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : t; } catch (e) {}
+  // Paint the right theme and style before the app loads, so there is no flash.
+  try { const st = JSON.parse(localStorage.getItem('form2:state') || '{}'), s = st.settings || {}, q = new URLSearchParams(location.search), t = q.get('theme') || s.theme || 'dark';
+    document.documentElement.dataset.theme = t === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : t;
+    const k = q.get('skin') || s.skin; document.documentElement.dataset.skin = k === 'lock' || (s.strictLock === true && st.lock && st.lock.on) ? 'lock' : 'built'; } catch (e) {}
 </script>
 </head>
 <body>

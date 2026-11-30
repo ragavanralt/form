@@ -36,7 +36,7 @@ export function vProgress() {
     ${S.modules.train ? `<div class="stat"><small>Workouts</small><b>${wos}</b><span class="dl">${plan ? 'of ' + plan + ' plan' : ''}</span></div><div class="stat"><small>PRs</small><b>${prs}</b><span class="dl">${delta(prs, pprs)}</span></div>` : ''}
     ${lockOn(S) ? (() => { const r = lockRecord(S, t, n); return r.days.length ? `<div class="stat"><small>Lock In clean days</small><b>${r.clean}</b><span class="dl">of ${r.days.length}</span></div>` : ''; })() : ''}</div>`;
   x += `<div class="card"><div class="chd2"><span>Day score</span><b>Win line ${WIN}</b></div>${line(scs.map((s, i) => ({ x: axl(s.k, i), y: s.k <= t ? s.total : null })), { min: 0, max: 100, goal: WIN, area: true, dots: n <= 7 })}
-    <div class="legend"><span><i></i>Score</span><span><i class="d"></i>Win</span><span><i class="s"></i>Today</span></div></div>`;
+    <div class="legend"><span><i></i>Score</span><span><i class="d"></i>Win</span><span><i class="s t"></i>Today</span></div></div>`;
   // heatmap: last 18 weeks aligned to Monday
   const startH = addDays(wkStart(t), -7 * 17), cells = [];
   for (let k = startH; k <= addDays(wkStart(t), 6); k = addDays(k, 1)) cells.push({ k, v: k > t || k < S.profile.start ? null : scoreOf(k).total, today: k === t });
@@ -47,7 +47,7 @@ export function vProgress() {
     const a = q => (logged.length ? Math.round(logged.reduce((s, z) => s + z[q], 0) / logged.length) : 0);
     const pct = (v, g) => (g ? Math.round((v / g) * 100) + '%' : '');
     const sl = tots.slice(-Math.min(n, 30)), off = ks.length - sl.length;
-    x += `<div class="card"><div class="chd2"><span>Protein / day</span><b>Target ${T.pro} g</b></div>${bars(sl.map((q, i) => ({ x: n <= 7 || i % 5 === 0 || i === sl.length - 1 ? (n <= 7 ? DOW[pdk(ks[off + i]).getDay()] : String(pdk(ks[off + i]).getDate())) : '', y: q.p })), { goal: T.pro, h: 120, cur: sl.length - 1 })}
+    x += `<div class="card c-food"><div class="chd2"><span>Protein / day</span><b>Target ${T.pro} g</b></div>${bars(sl.map((q, i) => ({ x: n <= 7 || i % 5 === 0 || i === sl.length - 1 ? (n <= 7 ? DOW[pdk(ks[off + i]).getDay()] : String(pdk(ks[off + i]).getDate())) : '', y: q.p })), { goal: T.pro, h: 120, cur: sl.length - 1 })}
       <div class="stats mt"><div class="stat"><small>Calories avg</small><b>${fmt(a('cal'))} kcal</b><span class="dl">${pct(a('cal'), T.cal)}</span></div><div class="stat"><small>Protein avg</small><b>${a('p')} g</b><span class="dl">${pct(a('p'), T.pro)}</span></div><div class="stat"><small>Carbs avg</small><b>${a('c')} g</b><span class="dl">${pct(a('c'), T.carb)}</span></div><div class="stat"><small>Fat avg</small><b>${a('f')} g</b><span class="dl">${pct(a('f'), T.fat)}</span></div></div></div>`;
   }
   if (S.modules.weight) {
@@ -60,7 +60,7 @@ export function vProgress() {
     const wks = Array.from({ length: 8 }, (_, i) => addDays(wkStart(t), -7 * (7 - i)));
     const vol = wks.map(ws => h.sessions.filter(s => s.date >= ws && s.date < addDays(ws, 7)).reduce((a, s) => a + s.vol, 0));
     const best = vol.slice(0, 7).reduce((b, v, i) => (v > vol[b] ? i : b), 0), k1 = v => (v >= 1000 ? (v / 1000).toFixed(1) + 'k' : String(Math.round(v)));
-    x += `<div class="card"><div class="chd2"><span>Volume</span><b>${S.profile.units} / week</b></div>${bars(wks.map((ws, i) => ({ x: i === 0 || pdk(ws).getDate() <= 7 ? lbl(ws) : String(pdk(ws).getDate()), y: vol[i] })), { labels: true, fmt: k1, h: 150, hl: vol[best] ? best : -1, cur: 7 })}
+    x += `<div class="card c-train"><div class="chd2"><span>Volume</span><b>${S.profile.units} / week</b></div>${bars(wks.map((ws, i) => ({ x: i === 0 || pdk(ws).getDate() <= 7 ? lbl(ws) : String(pdk(ws).getDate()), y: vol[i] })), { labels: true, fmt: k1, h: 150, hl: vol[best] ? best : -1, cur: 7 })}
       <div class="legend">${vol[best] ? `<span><i class="s"></i>Best week ${k1(vol[best])}</span>` : ''}<span>This week in progress</span></div></div>`;
   }
   if (on('coach')) x += `<div class="card"><div class="chd2"><span>Coach</span><b>This week</b></div><div id="coachOut">${S.seen.coach && S.seen.coach.d === t ? coachHTML(S.seen.coach) : `<button class="btn sm ${aiOn() ? '' : 'ghost'}" data-act="coach" ${aiOn() ? '' : 'disabled'}>Read my week</button>`}</div></div>`;

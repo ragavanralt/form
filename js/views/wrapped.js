@@ -68,7 +68,7 @@ A.wrapClose = () => { if (W) clearTimeout(W.t); W = null; const el = $('#wrapped
 export async function card(st) {
   try { await document.fonts.load('850 100px "Mona Sans"'); await document.fonts.load('500 40px "JetBrains Mono"'); } catch (e) {}
   const c = document.createElement('canvas'); c.width = 1080; c.height = 1920;
-  const x = c.getContext('2d'), INK = '#0E0D0B', PAPER = '#EDEAE3', GREY = '#A39F96', LINE = '#3A3732', BLAZE = '#FF5A1F';
+  const x = c.getContext('2d'), INK = '#0E0D0B', PAPER = '#EDEAE3', GREY = '#A39F96', LINE = '#3A3732';
   const F = (w, s, cond) => { try { x.fontStretch = cond ? 'condensed' : 'normal'; } catch (e) {} return `${w} ${s}px "Mona Sans", -apple-system, sans-serif`; }, M = (w, s) => `${w} ${s}px "JetBrains Mono", ui-monospace, monospace`;
   const rule = (y, h = 3, col = PAPER) => { x.fillStyle = col; x.fillRect(90, y, 900, h); };
   x.fillStyle = INK; x.fillRect(0, 0, 1080, 1920);
@@ -76,7 +76,7 @@ export async function card(st) {
   rule(180);
   x.fillStyle = PAPER; x.font = F(780, 84); x.fillText(S.profile.name || 'My season', 90, 290);
   x.fillStyle = GREY; x.font = M(500, 32); x.fillText(range(st).toUpperCase(), 90, 350);
-  x.fillStyle = BLAZE; x.fillRect(90, 410, 900, 230);
+  x.fillStyle = PAPER; x.fillRect(90, 410, 900, 230); // the tier is an achievement, not a record: paper, not Blaze
   x.fillStyle = INK; x.font = M(700, 30); x.fillText('TIER', 120, 460);
   x.font = F(880, 150, 1); x.fillText(st.tier[0].toUpperCase(), 116, 610);
   x.fillStyle = PAPER; x.font = M(500, 32); x.fillText(`${st.wins} WINS · ${st.showed} OF ${st.days} DAYS LOGGED`, 90, 710);

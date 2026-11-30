@@ -9,31 +9,32 @@ import { grant, openCrate, unopened, owned, rarityOf, itemName, TITLES, FRAMES }
 import { findEx, allEx, MUSCLES } from '../exercises.js';
 import { exDrawing } from '../draw.js';
 import { setDropText } from '../push.js';
+import { artWorkouts, artOnce } from '../art.js';
 setDropText(() => { const d = dropFor(S, todayK(), false); return d ? d.t : ''; });
 
 /* ---------- the Build ---------- */
 export function buildCard() {
   if (!on('build') || !S.modules.train) return '';
   const b = build(), heat = heatOf(b);
-  if (!b.sessions) return `<button class="card buildc" data-act="buildSheet"><div class="chd2"><span>Your build</span><b>Level 0</b></div><div class="bmap">${buildMap(heat, { labels: false })}</div><p class="muted small" style="margin:4px 0 0">Finish a workout and the muscles you trained light up.</p></button>`;
+  if (!b.sessions) { const art = artOnce(artWorkouts); return `<button class="card buildc" data-act="buildSheet"><div class="chd2"><span><em class="xi">${I.dumb}</em>Your build</span><b>Level 0</b></div>${art ? `<div class="bart">${art}</div>` : `<div class="bmap">${buildMap(heat, { labels: false })}</div>`}<p class="muted small" style="margin:4px 0 0">Finish a workout and the muscles you trained light up.</p></button>`; }
   const cool = b.cooling[0], top = b.top;
-  return `<div class="card buildc"><button class="chd2" data-act="buildSheet" style="width:100%"><span>Your build</span><b>${b.total}<small> total level</small></b></button>
-    <div class="bmap">${buildMap(heat, { labels: false })}</div>
+  return `<div class="card buildc"><button class="chd2" data-act="buildSheet" style="width:100%"><span><em class="xi">${I.dumb}</em>Your build</span><b>${b.total}<small> total level</small></b></button>
+    <div class="bmap">${buildMap(heat, { labels: false, b })}</div>
     <div class="bfoot">${top ? `<button class="bchip" data-act="muscle" data-arg="${top.id}"><i class="dot hot"></i>${esc(top.n)} <b>${top.level}</b></button>` : ''}${cool ? `<button class="bchip" data-act="muscle" data-arg="${cool.id}"><i class="dot cold"></i>${esc(cool.n)} cooling · ${cool.days}d</button>` : `<span class="bchip"><i class="dot ok"></i>Nothing cooling off</span>`}</div></div>`;
 }
 A.buildSheet = () => {
   const b = build(), heat = heatOf(b);
   const rows = b.list.slice().sort((a, c) => c.level - a.level || c.sets - a.sets);
   openSheet('build', 'Your build', `<p class="muted small" style="margin-top:-6px">Every hard set levels up the muscles it works (half for helpers). Levels never drop. Muscles you skip fade on the map until you train them again.</p>
-  <div class="exhero">${buildMap(heat)}</div>
-  <div class="list mt">${rows.map(x => `<button class="li noic" data-act="muscle" data-arg="${x.id}"><span><span class="t">${esc(x.n)} <span class="faint">· Lv ${x.level}</span></span><span class="s">${x.sets ? `${Math.round(x.week)} sets this week · ${daysAgo(x.days)}` : 'Not trained yet'}</span></span><span class="r"><span class="meter" style="width:64px"><i style="width:${Math.round(x.frac * 100)}%"></i></span></span></button>`).join('')}</div>`, { full: true });
+  <div class="exhero">${buildMap(heat, { b })}</div>
+  <div class="list mt bml">${rows.map(x => `<button class="li noic" data-act="muscle" data-arg="${x.id}"><span><span class="t">${esc(x.n)} <span class="faint">· Lv ${x.level}</span></span><span class="s">${x.sets ? `${Math.round(x.week)} sets this week · ${daysAgo(x.days)}` : 'Not trained yet'}</span></span><span class="r"><span class="meter" style="width:64px"><i style="width:${Math.round(x.frac * 100)}%"></i></span></span></button>`).join('')}</div>`, { full: true });
 };
 A.muscle = id => {
   const b = build(), x = b.m[id]; if (!x) return;
   const ex = allEx(S.customEx).filter(e => e.p[0] === id).slice(0, 6);
   const toNext = Math.max(0, Math.ceil(setsFor(x.level + 1) - x.sets));
   openSheet('muscle', esc(x.n), `<div class="hstats"><div class="hs"><small>Level</small><b>${x.level}</b></div><div class="hs"><small>This week</small><b>${Math.round(x.week)}<em>/ ${WEEK_SETS}</em></b></div><div class="hs"><small>Last trained</small><span>${daysAgo(x.days)}</span></div></div>
-  <span class="meter lg mt"><i style="width:${Math.round(x.frac * 100)}%"></i></span><p class="faint small" style="margin:8px 0 0">${toNext} more set${toNext === 1 ? '' : 's'} to level ${x.level + 1}. About ${WEEK_SETS} hard sets a week is a strong dose for most people.</p>
+  <span class="meter lg mt bml"><i style="width:${Math.round(x.frac * 100)}%"></i></span><p class="faint small" style="margin:8px 0 0">${toNext} more set${toNext === 1 ? '' : 's'} to level ${x.level + 1}. About ${WEEK_SETS} hard sets a week is a strong dose for most people.</p>
   ${ex.length ? `<div class="sec"><div class="lab">Good picks</div><div class="list">${ex.map(e => `<button class="exrow" data-act="exDetail" data-arg="${esc(e.n)}"><span class="th">${exDrawing(e)}</span><span><b>${esc(e.n)}</b><span>${e.e}</span></span><span class="chev">${I.chev}</span></button>`).join('')}</div></div>` : ''}`);
 };
 
@@ -44,7 +45,8 @@ export function dropCard() {
   if (!d.rec.saved) { d.rec.saved = 1; setTimeout(save, 0); }
   if (d.done && !d.rec.done) setTimeout(() => dropDone(d), 50);
   const n = unopened(S).length;
-  return `<div class="card dropc ${d.done ? 'done' : ''}" data-act="dropGo" role="button"><div class="dtop"><span class="dlab">${I.bolt}Today’s drop</span>${d.done ? '<span class="lab">Done</span>' : d.rec.sw ? '<span class="lab">Ends at midnight</span>' : '<button class="link" data-act="dropSwap">Swap</button>'}</div>
+  const dc = { startPlanned: 'train', pickWorkout: 'train', log: 'food', steps: 'move', cardio: 'move' }[DROP_GO[d.id]];
+  return `<div class="card dropc ${d.done ? 'done' : ''}${dc ? ' c-' + dc : ''}" data-act="dropGo" role="button"><div class="dtop"><span class="dlab">${I.bolt}Today’s drop</span>${d.done ? '<span class="lab">Done</span>' : d.rec.sw ? '<span class="lab">Ends at midnight</span>' : '<button class="link" data-act="dropSwap">Swap</button>'}</div>
     <b class="dt">${esc(d.t)}</b><span class="ds">${esc(d.s)}</span>
     <div class="dv"><span>${d.done ? 'Done' : Math.round(d.prog * 100) + '%'}</span><span>${d.done ? '' : 'Gone at midnight'}</span></div><span class="meter"><i style="width:${Math.round(d.prog * 100)}%"></i></span>
     ${on('loot') && n ? `<button class="btn sm wide mt" data-act="rewards">${I.star} Open your reward${n > 1 ? 's (' + n + ')' : ''}</button>` : ''}</div>`;
@@ -96,7 +98,7 @@ export function ghostWeekCard() {
   if (!prev.days) return '';
   const pts = now.out.slice(0, i + 1).reduce((a, s) => a + (s ? s.total : 0), 0), was = prev.out.slice(0, i + 1).reduce((a, s) => a + (s ? s.total : 0), 0);
   const tot = Math.max(pts, was, 1), lead = pts - was, today = scoreOf(t).total, need = Math.max(0, was - pts + 1);
-  return `<div class="card ghostc"><div class="chd2"><span>You vs last week</span><b class="${lead >= 0 ? 'up' : 'down'}">${lead >= 0 ? '▲ ' : '▼ '}${fmt(Math.abs(lead))}</b></div>
+  return `<div class="card ghostc"><div class="chd2"><span><em class="xi">${I.swap}</em>You vs last week</span><b class="${lead >= 0 ? 'up' : 'down'}">${lead >= 0 ? '▲ ' : '▼ '}${fmt(Math.abs(lead))}</b></div>
     <div class="lane"><span>This week</span><div class="track"><i style="width:${(pts / tot) * 100}%"></i></div><b class="n">${fmt(pts)}</b></div>
     <div class="lane ghost"><span>Last week</span><div class="track"><i style="width:${(was / tot) * 100}%"></i></div><b class="n">${fmt(was)}</b></div>
     <p>${lead >= 0 ? `Ahead of where you were by ${['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][i]} last week.` : `${need} more point${need === 1 ? '' : 's'} today to pass last week’s you${today ? '' : '. Today hasn’t started'}.`}</p></div>`;

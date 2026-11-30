@@ -27,7 +27,7 @@ export function seedState(days = 70, today = todayK(), seed = 7) {
     }
     const rid = S.plan[dow];
     if (rid !== 'rest' && !lazy && r() < 0.9) {
-      const rt = S.routines.find(x => x.id === rid), wk = (days - i) / 7, st = pdk(k).getTime() + 17 * 3600000;
+      const rt = S.routines.find(x => x.id === rid), wk = (days - i) / 7, st = pdk(k).getTime() + 5 * 3600000; // pdk is noon, so this is 17:00
       d.wo = { id: uid(), rid, name: rt.name, status: 'done', start: st, end: st + 3600000 * (0.9 + r() * 0.5), ex: rt.ex.map(e => { const w = Math.round((base[e.name] || 40) * (1 + wk * 0.012) / 2.5) * 2.5; return { id: uid(), name: e.name, muscle: '', reps: e.reps, note: '', rest: 0, sets: Array.from({ length: e.sets }, (_, j) => ({ w: String(w), r: String(Math.max(5, 11 - j - Math.round(r() * 2))), k: 'N', done: true, pr: '' })) }; }) };
     }
     S.days[k] = d;

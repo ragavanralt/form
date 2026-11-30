@@ -88,6 +88,7 @@ function openFromNotification(url) {
   if (location.search.includes('n=')) history.replaceState(null, '', location.pathname);
 }
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.open) openFromNotification(e.data.open); });
+R.after.push(applyTheme); // Lock In turning on or off can switch the style ("Strict look while locked in")
 async function boot() {
   applyTheme();
   paintTabs();

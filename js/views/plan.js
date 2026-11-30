@@ -4,6 +4,7 @@ import { S, R, day, get, touch, render } from '../store.js';
 import { todayK, addDays, esc, fmt, uid, MEALS, MEAL_L, totals, pdk } from '../core.js';
 import { A, CH, I, $, openSheet, setSheet, closeSheet, toast, haptic } from '../ui.js';
 import { addMeals, foodMark } from './log.js';
+import { artMeals } from '../art.js';
 
 const P = { k: '', type: 'breakfast', q: '', tab: 'fav' };
 const dayName = k => (k === todayK() ? 'Today' : k === addDays(todayK(), 1) ? 'Tomorrow' : pdk(k).toLocaleDateString('en-CA', { weekday: 'long' }));
@@ -16,7 +17,7 @@ function plannerHTML() {
   const k = P.k, list = (get(k).plan || []), kcal = list.reduce((a, m) => a + m.cal, 0), pro = list.reduce((a, m) => a + m.p, 0);
   const prev = addDays(k, -1), prevMeals = get(prev).meals.length ? get(prev).meals : get(prev).plan || [];
   return `<div class="seg">${[todayK(), addDays(todayK(), 1)].map(d => `<button class="${k === d ? 'on' : ''}" data-act="planDay" data-arg="${d}">${dayName(d)}</button>`).join('')}</div>
-  <p class="muted small mt">${list.length ? `${fmt(kcal)} of ${fmt(S.targets.cal)} kcal · ${Math.round(pro)} of ${S.targets.pro} g protein planned` : 'Plan the meals you already know you’ll eat. At meal time you get a reminder naming them, and one tap logs each.'}</p>
+  ${list.length ? '' : `<div class="empty pempty">${artMeals()}<b>Nothing planned</b></div>`}<p class="muted small mt">${list.length ? `${fmt(kcal)} of ${fmt(S.targets.cal)} kcal · ${Math.round(pro)} of ${S.targets.pro} g protein planned` : 'Plan the meals you already know you’ll eat. At meal time you get a reminder naming them, and one tap logs each.'}</p>
   ${['breakfast', 'lunch', 'dinner', 'snack'].map(t => { const its = list.filter(m => m.type === t); return `<div class="sec"><div class="lab row between"><span>${MEAL_L[t]}</span><button class="link" data-act="planAddFor" data-arg="${t}">+ Add</button></div>${its.length ? `<div class="card tight"><div class="list">${its.map(m => `<div class="li"><span class="ic fm">${foodMark(m)}</span><span><span class="t ell">${esc(m.name)}</span><span class="s">${fmt(m.cal)} kcal · ${Math.round(m.p)} g protein</span></span><button class="x" data-act="planDel" data-arg="${m.id}" aria-label="Remove">${I.x}</button></div>`).join('')}</div></div>` : ''}</div>`; }).join('')}
   ${prevMeals.length ? `<button class="btn ghost wide mt2" data-act="planCopy">${I.copy} Same as ${dayName(prev).toLowerCase()} (${prevMeals.length} item${prevMeals.length > 1 ? 's' : ''})</button>` : ''}
   <button class="btn wide mt" data-act="closeSheet">Done</button>`;

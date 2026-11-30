@@ -16,6 +16,9 @@ export function applyTheme() {
   const r = document.documentElement, th = new URLSearchParams(location.search).get('theme') || S.settings.theme;
   const dark = th === 'dark' || (th === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
   r.dataset.theme = dark ? 'dark' : 'light';
+  // Style: Built (colour) or Lock In (strict mono). "Strict look while locked in" switches to mono while Lock In is on.
+  const sk = new URLSearchParams(location.search).get('skin') || S.settings.skin;
+  r.dataset.skin = sk === 'lock' || (S.settings.strictLock && S.lock && S.lock.on) ? 'lock' : 'built';
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = dark ? '#0E0D0B' : '#F1EEE6';
 }
 const row = (act, ic, c, t, s, r = `<span class="chev">${I.chev}</span>`, arg = '') => `<button class="li" data-act="${act}" data-arg="${arg}"><span class="ic c-${c}">${ic}</span><span><span class="t">${t}</span>${s ? `<span class="s">${s}</span>` : ''}</span>${r}</button>`;
@@ -25,14 +28,14 @@ A.settings = () => {
   openSheet('settings', 'Settings', `<button class="li profrow" data-act="setProfile">${avatar(me ? me.avatar : P.avatar || {}, 'md', P.name)}<span><span class="t">${esc(P.name || 'Your profile')}</span><span class="s">${P.avatar && P.avatar.ti ? `<span class="ttl sm">${esc(P.avatar.ti)}</span> ` : ''}${me ? '@' + esc(me.handle) + ' · ' : ''}${{ cut: 'Losing fat', maintain: 'Maintaining', bulk: 'Building muscle' }[P.goal]}</span></span><span class="chev">${I.chev}</span></button>
   <div class="sec"><div class="lab">Your app</div><div class="card tight"><div class="list">
     ${row('setModules', I.list, 'accent', 'What I track', MODULES.filter(m => S.modules[m.id]).map(m => m.n).join(', '))}
-    ${row('setFeatures', I.spark, 'habit', 'Features', FEATURES.filter(f => S.settings.features[f.id] !== false).length + ' of ' + FEATURES.length + ' on')}
+    ${row('setFeatures', I.sliders, 'habit', 'Features', FEATURES.filter(f => S.settings.features[f.id] !== false).length + ' of ' + FEATURES.length + ' on')}
     ${row('setTargets', I.target, 'food', 'Targets', `${fmt(S.targets.cal)} kcal · ${S.targets.pro} g protein`)}
     ${row('setScore', I.chart, 'train', 'How scoring works', 'What each part is worth')}
-    ${row('setLook', I.moon, 'habit', 'Appearance', { system: 'Auto', dark: 'Dark', light: 'Light' }[S.settings.theme] || 'Dark')}
+    ${row('setLook', I.palette, 'habit', 'Appearance', (S.settings.skin === 'lock' ? 'Lock In' : 'Built') + ' · ' + ({ system: 'Auto', dark: 'Dark', light: 'Light' }[S.settings.theme] || 'Dark'))}
   </div></div></div>
   <div class="sec"><div class="lab">Smart features</div><div class="card tight"><div class="list">
     ${row('lockSetup', I.flame, 'train', 'Lock In', S.lock.on ? 'On · ' + (S.lock.lvl === 'brutal' ? 'Brutal' : 'Hard') + ' · ' + S.lock.lifts + ' lifts, ' + S.lock.cardio + ' min cardio a week' : 'Off · reminders that don’t stop until you do it')}
-    ${row('setAI', I.spark, 'accent', 'AI', aiLabel())}
+    ${row('setAI', I.ai, 'accent', 'AI', aiLabel())}
     ${row('setFriends', I.users, 'move', 'Friends and privacy', Social.on ? 'Signed in as @' + esc(me.handle) : 'Not signed in')}
     ${row('setCal', I.calendar, 'move', 'Calendar', calOn() ? 'Your log is in your calendar' : 'See workouts and food in your calendar')}
     ${row('setRemind', I.bell, 'water', 'Notifications', pushOnNow() ? 'On' : S.settings.remind.on ? 'Calendar reminders' : 'Off')}
@@ -40,9 +43,9 @@ A.settings = () => {
     ${S.settings.features.loot !== false ? row('rewards', I.star, 'body', 'Rewards', (S.loot.items.length ? S.loot.items.length + ' earned' : 'Titles, frames, streak freezes') + (S.loot.crates.some(c => !c.open) ? ' · new' : '')) : ''}
   </div></div></div>
   <div class="sec"><div class="lab">Data</div><div class="card tight"><div class="list">
-    ${row('exportData', I.upload, 'habit', 'Back up', 'Download everything as a file')}
-    ${row('importData', I.copy, 'habit', 'Restore or import', 'A Built backup, or the old Form app')}
-    ${row('moreData', I.list, 'habit', 'Copy or export', 'Copy a backup, or a spreadsheet of every day')}
+    ${row('exportData', I.download, 'habit', 'Back up', 'Download everything as a file')}
+    ${row('importData', I.upload, 'habit', 'Restore or import', 'A Built backup, or the old Form app')}
+    ${row('moreData', I.copy, 'habit', 'Copy or export', 'Copy a backup, or a spreadsheet of every day')}
     ${row('resetApp', I.trash, 'pro', 'Start over', 'Wipe this phone and run setup again', '')}
   </div></div></div>
   <p class="lab mt2">Built · Your log lives on this phone. Friends see only what you share.</p><p class="mt"><a class="link" href="classic/">Open Form Classic</a></p>`, { full: true });
@@ -81,9 +84,14 @@ A.tSuggest = () => { const sg = suggestTargets(S.profile); Object.assign(S.targe
 A.setScore = () => { const w = weights(S); openSheet('sc', 'How scoring works', `<p class="muted" style="margin-top:-6px">Each day is scored out of 100 from the things you track. <b class="ink">70+ is a win</b>, 45+ keeps your streak alive.</p><div class="card tight"><div class="list">${Object.entries(w).map(([k, v]) => `<div class="li noic"><span><span class="t">${PART[k].n}</span><span class="s">${{ cal: S.profile.goal === 'cut' ? 'Full points from 600 under your goal to 100 over' : S.profile.goal === 'bulk' ? 'Full points from 100 under to anything over' : 'Full points within 150 of your goal', pro: 'Full at your goal, scales up from 30%', train: 'Finish the planned workout. Rest days count', cardio: 'Scales up to your daily minutes', steps: 'Scales up to your step goal', water: 'Scales up to your water goal', supps: 'Share of your stack taken' }[k]}</span></span><span class="r b">${Math.round(v)}</span></div>`).join('')}</div></div><button class="btn wide mt2" data-act="settings">Done</button>`); };
 
 /* ---------- look ---------- */
-A.setLook = () => openSheet('look', 'Appearance', `<div class="lab mt">Mode</div><div class="seg mt">${[['dark', 'Dark'], ['light', 'Light'], ['system', 'Auto']].map(([k, l]) => `<button class="${S.settings.theme === k ? 'on' : ''}" data-act="lkTheme" data-arg="${k}">${l}</button>`).join('')}</div>
-  <p class="faint small mt">Auto follows your phone. The orange is fixed: it only ever means late, missed or a record.</p>
+A.setLook = () => openSheet('look', 'Appearance', `<div class="lab mt">Style</div><div class="seg mt">${[['built', 'Built', ['#E8F94A', '#2FD3C4', '#6E8BFF']], ['lock', 'Lock In', ['currentColor', '#FF5A1F']]].map(([k, l, sw]) => `<button class="${S.settings.skin === k ? 'on' : ''}" data-act="lkSkin" data-arg="${k}"><span class="sws">${sw.map(c => `<i style="background:${c}"></i>`).join('')}</span>${l}</button>`).join('')}</div>
+  <p class="faint small mt">${S.settings.skin === 'lock' ? 'Lock In: ink on paper, nothing but the numbers.' : 'Built: food in citron, training in cobalt, cardio and steps in aqua.'} The orange is fixed in both: it only ever means late, missed or a record.</p>
+  <div class="lab mt2">Mode</div><div class="seg mt">${[['dark', 'Dark'], ['light', 'Light'], ['system', 'Auto']].map(([k, l]) => `<button class="${S.settings.theme === k ? 'on' : ''}" data-act="lkTheme" data-arg="${k}">${l}</button>`).join('')}</div>
+  <p class="faint small mt">Auto follows your phone.</p>
+  <div class="list mt2"><div class="li noic"><span><span class="t">Strict look while locked in</span><span class="s">Switch to the Lock In style whenever Lock In is on</span></span>${toggle('lkStrict', S.settings.strictLock)}</div></div>
   <button class="btn wide mt2" data-act="settings">Done</button>`);
+A.lkSkin = k => { S.settings.skin = k === 'lock' ? 'lock' : 'built'; save(); applyTheme(); render(); A.setLook(); };
+A.lkStrict = () => { S.settings.strictLock = !S.settings.strictLock; save(); applyTheme(); A.setLook(); };
 A.lkTheme = t => { S.settings.theme = t; save(); applyTheme(); A.setLook(); };
 
 /* ---------- AI ---------- */

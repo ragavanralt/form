@@ -63,7 +63,7 @@ export function freshState() {
     routines: [],
     customEx: [],
     foods: { fav: [], recent: [] },
-    settings: { theme: 'dark', accent: 'violet', accV: 2, rest: 90, autoRest: true, sound: true, haptics: true, share: { workouts: true, scores: true, prs: true, meals: false }, remind: { on: false, morning: '08:30', evening: '21:30', gym: '18:00' }, features: Object.fromEntries(FEATURES.map(f => [f.id, true])) },
+    settings: { theme: 'dark', skin: 'built', strictLock: false, accent: 'violet', accV: 2, rest: 90, autoRest: true, sound: true, haptics: true, share: { workouts: true, scores: true, prs: true, meals: false }, remind: { on: false, morning: '08:30', evening: '21:30', gym: '18:00' }, features: Object.fromEntries(FEATURES.map(f => [f.id, true])) },
     seen: { recap: '', ach: [], tour: false, feed: 0, level: 0, wrapped: 0 },
     loot: { crates: [], items: [] },
     drops: {},
@@ -87,6 +87,7 @@ export function normalize(s) {
   o.settings.share = Object.assign(freshState().settings.share, ob(o.settings.share));
   o.settings.remind = Object.assign(freshState().settings.remind, ob(o.settings.remind));
   o.settings.features = Object.assign(freshState().settings.features, ob(o.settings.features));
+  if (o.settings.skin !== 'lock') o.settings.skin = 'built'; o.settings.strictLock = o.settings.strictLock === true;
   o.loot = Object.assign({ crates: [], items: [] }, ob(s.loot)); ['crates', 'items'].forEach(k => { if (!Array.isArray(o.loot[k])) o.loot[k] = []; });
   o.lock = Object.assign(JSON.parse(JSON.stringify(LOCK_DEF)), ob(s.lock)); o.lock.log = ob(o.lock.log);
   o.drops = ob(s.drops); o.duo = Object.assign({ h: '' }, ob(s.duo));

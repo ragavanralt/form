@@ -1,0 +1,227 @@
+/* Built — the colour style (the default). Loaded after app.css + screens.css.
+   Everything here is scoped to :root[data-skin="built"], so the Lock In style (data-skin="lock") renders
+   exactly as app.css + screens.css draw it. See research_notes/redesign/colour-research.md.
+   Four colours, fixed meanings: Citron = Fuel (food, macros, water), Aqua = Move (cardio, steps),
+   Cobalt = Train (lifts, body map, drawings), Blaze = late / miss / record only.
+   Colour is data, never chrome: nav, headers, buttons and text stay ink. Black type on every colour fill.
+   Owed = outline in the category colour, done = filled. One full-colour hero card per screen.
+   Square data (ledgers 0), controls 4px, colour cards 14px. Flat only: no gradients, glows, shadows or glass. */
+
+/* ---------- elements that only the Built style shows (harmless in Lock In) ---------- */
+.tarc,.farc{display:none}
+.wohero{display:contents}
+.xi{display:none}  /* small label icons (Lucide): Built only, Lock In stays bare */
+
+/* ---------- tokens ---------- */
+:root[data-skin="built"]{
+  /* fill = blocks, cards, arcs. line = strokes and bars on the page. text = labels/values on the page. tint = quiet surfaces. */
+  --fuel:#E8F94A;--fuel-l:#E8F94A;--fuel-t:#E8F94A;--fuel-n:#2D2E14;
+  --move:#2FD3C4;--move-l:#2FD3C4;--move-t:#2FD3C4;--move-n:#132925;
+  --train:#6E8BFF;--train-l:#6E8BFF;--train-t:#8CA2FF;--train-n:#1B1F2D;
+  --onc:#0E0D0B;                       /* type on a colour fill: always ink-black */
+  --edge:0 0 #0000;                    /* light mode adds a hairline to pale fills */
+  --r-card:14px;
+  --food:var(--fuel);--water:var(--fuel);--pro:var(--fuel);
+}
+:root[data-skin="built"][data-theme="light"]{
+  --fuel:#E8F94A;--fuel-l:#7F8C00;--fuel-t:#5A6400;--fuel-n:#EBEDC0;
+  --move:#22BFB1;--move-l:#0A877B;--move-t:#08776D;--move-n:#C9E6DE;
+  --train:#5A78FF;--train-l:#4A6BF5;--train-t:#3156E0;--train-n:#D6DAEC;
+  --onc:#141310;
+  --edge:inset 0 0 0 1px #BCB5A6;
+}
+/* one hook per category: --cf fill, --cl line, --ct text, --cn tint */
+:root[data-skin="built"] :is(.c-food,.c-pro,.c-carb,.c-fat,.c-water){--cf:var(--fuel);--cl:var(--fuel-l);--ct:var(--fuel-t);--cn:var(--fuel-n)}
+:root[data-skin="built"] .c-train{--cf:var(--train);--cl:var(--train-l);--ct:var(--train-t);--cn:var(--train-n)}
+:root[data-skin="built"] .c-move{--cf:var(--move);--cl:var(--move-l);--ct:var(--move-t);--cn:var(--move-n)}
+
+/* ---------- a little more air ---------- */
+[data-skin="built"] .view>*+*{margin-top:34px}
+[data-skin="built"] .view>.top+*{margin-top:0}
+[data-skin="built"] .view>.sect+*{margin-top:14px}
+[data-skin="built"] .sheet{border-radius:var(--r-card) var(--r-card) 0 0}
+[data-skin="built"] .sheet.full,[data-skin="built"] .sheet.gate{border-radius:0}
+
+/* ---------- the gauge arc (charts.js garc) ---------- */
+[data-skin="built"] .garc{display:block;width:100%;height:100%;overflow:visible}
+[data-skin="built"] .garc .atrack{fill:none;stroke:color-mix(in oklab,var(--cl) 16%,var(--s2))}
+[data-skin="built"] .garc .afill{fill:none;stroke:var(--cl)}
+[data-skin="built"] .garc .atick{stroke:var(--ink3);stroke-width:1.2}
+
+/* ---------- TODAY: the next move is the screen's one colour hero ---------- */
+[data-skin="built"] .next:not(.lkr):is(.c-food,.c-train,.c-move){background:var(--cf);color:var(--onc);border:0;border-radius:var(--r-card);padding:14px 14px 14px 14px;min-height:76px;grid-template-columns:44px minmax(0,1fr) auto;box-shadow:var(--edge)}
+[data-skin="built"] .next:not(.lkr):is(.c-food,.c-train,.c-move) .ic{width:44px;height:44px;background:var(--onc);color:var(--cf);border-radius:var(--r1)}
+[data-skin="built"] .next:not(.lkr):is(.c-food,.c-train,.c-move) .ic svg{width:20px;height:20px}
+[data-skin="built"] .next:not(.lkr).owe:is(.c-food,.c-train,.c-move) .ic{background:var(--sig);color:var(--onsig);font-size:18px}
+[data-skin="built"] .next:not(.lkr):is(.c-food,.c-train,.c-move) b{font-size:19px;font-stretch:105%;font-weight:720}
+[data-skin="built"] .next:not(.lkr):is(.c-food,.c-train,.c-move) span span{color:color-mix(in oklab,var(--onc) 72%,var(--cf))}
+[data-skin="built"] .next:not(.lkr):is(.c-food,.c-train,.c-move) .chev svg{color:var(--onc)}
+
+/* ---------- trio: three category tiles with a gauge arc each. Owed = arc on a tint; done = solid fill ---------- */
+[data-skin="built"] .trio{gap:8px;background:none;border:0}
+[data-skin="built"] .tri{background:var(--cn,var(--s1));border-radius:var(--r-card);padding:12px 12px 14px;gap:4px}
+[data-skin="built"] .tri:first-child{padding-left:12px}
+[data-skin="built"] .tri .tl{color:var(--ct)}
+[data-skin="built"] .tri .tarc{display:block;position:relative;width:76px;height:76px;margin:6px 0 4px -4px}
+[data-skin="built"] .tri .tarc i{position:absolute;inset:0;display:grid;place-items:center;color:var(--cl)}
+[data-skin="built"] .tri .tarc i svg{width:24px;height:24px}
+[data-skin="built"] .tri b{font-size:30px}
+[data-skin="built"] .tri .tg{color:var(--ink2)}
+[data-skin="built"] .tri .meter{display:none}
+[data-skin="built"] .tri .garc .atrack{stroke:color-mix(in oklab,var(--cl) 26%,var(--cn))}
+[data-skin="built"] .tri.ok{background:var(--cf);color:var(--onc);box-shadow:var(--edge)}
+[data-skin="built"] .tri.ok :is(.tl,.tg,b small){color:color-mix(in oklab,var(--onc) 70%,var(--cf))}
+[data-skin="built"] .tri.ok .garc .atrack{stroke:color-mix(in oklab,var(--onc) 18%,var(--cf))}
+[data-skin="built"] .tri.ok .garc :is(.afill,.atick){stroke:var(--onc)}
+[data-skin="built"] .tri.ok .tarc i{color:var(--onc)}
+
+/* ---------- today's drop, workout card, minis ---------- */
+[data-skin="built"] .dropc:is(.c-food,.c-train,.c-move) .dlab{color:var(--ct)}
+[data-skin="built"] .dropc:is(.c-food,.c-train,.c-move) .meter{background:var(--s2)}
+[data-skin="built"] .dropc:is(.c-food,.c-train,.c-move) .meter i{background:var(--cl)}
+/* the planned workout on Today: a cobalt-tint card (Train's full-colour hero lives on the Train tab) */
+[data-skin="built"] .hcard.woc{background:var(--cn);border:0;border-radius:var(--r-card);padding:14px}
+[data-skin="built"] .hcard.c-train .hh{color:var(--ct)}
+[data-skin="built"] .hcard.c-train .hh i{color:var(--ink2)}
+[data-skin="built"] .woc .womap{border-left-color:color-mix(in oklab,var(--cl) 30%,var(--cn))}
+[data-skin="built"] .minis .hcard:is(.c-move) .hh{color:var(--ct)}
+[data-skin="built"] .minis .hcard:is(.c-move) .spark .lline{stroke:var(--cl);stroke-width:1.75}
+[data-skin="built"] .minis .hcard:is(.c-move) .spark .ldot{fill:var(--cl)}
+
+/* ---------- nutrition: a citron kcal arc ---------- */
+[data-skin="built"] .foodc .fhero{grid-template-columns:118px minmax(0,1fr);column-gap:18px;align-items:center}
+[data-skin="built"] .foodc .farc{display:block;position:relative;width:118px;height:118px}
+[data-skin="built"] .foodc .farc .fin{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:4px;text-align:center}
+[data-skin="built"] .foodc .farc .fin b{font-size:30px;font-stretch:75%;font-weight:830;line-height:.9;font-variant-numeric:tabular-nums;color:var(--ct)}
+[data-skin="built"] .foodc .farc .fin small{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2)}
+[data-skin="built"] .foodc .fk{display:grid;gap:6px;justify-items:start}
+[data-skin="built"] .foodc .fk b small{display:block;margin:6px 0 0}
+[data-skin="built"] .foodc .fk .left{display:none}
+[data-skin="built"] .foodc .fhero>.meter{display:none}
+[data-skin="built"] .foodc .chd2>span:first-child{color:var(--ct)}
+[data-skin="built"] .foodc .mring .meter{height:6px;background:var(--s2)}
+[data-skin="built"] .foodc .mring .meter i{background:var(--cl)}
+[data-skin="built"] .foodc .mring:nth-child(2) .meter i{background:color-mix(in oklab,var(--cl) 72%,var(--bg))}
+[data-skin="built"] .foodc .mring:nth-child(3) .meter i{background:color-mix(in oklab,var(--cl) 48%,var(--bg))}
+[data-skin="built"] .foodc .thumb :is(img,span){border-radius:10px}
+
+/* ---------- water and supplements: citron cells, owed outlined, drunk filled ---------- */
+[data-skin="built"] .habc .hlab span{color:var(--ct)}
+[data-skin="built"] .habc .gls{border-radius:3px;box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--cl) 40%,var(--bg))}
+[data-skin="built"] .habc .gls.f{background:var(--cf);color:var(--onc);box-shadow:var(--edge)}
+[data-skin="built"] .habc .gls.nx{box-shadow:inset 0 0 0 1.5px var(--cl);color:var(--ct)}
+[data-skin="built"] .habc .pl.on{background:var(--cf);color:var(--onc);box-shadow:var(--edge)}
+
+/* ---------- body map: cobalt by level ---------- */
+[data-skin="built"] .body .m:not(.n){fill:color-mix(in oklab,var(--train) 9%,var(--s3))}
+[data-skin="built"] .body .m.bm{fill:color-mix(in oklab,var(--train) var(--lv,0%),var(--s3))}
+[data-skin="built"] .body .m.h1{fill:color-mix(in oklab,var(--train) 38%,var(--s3))}
+[data-skin="built"] .body .m.h2{fill:color-mix(in oklab,var(--train) 70%,var(--s3))}
+[data-skin="built"] .body .m:is(.h3,.hi){fill:var(--train)}
+[data-skin="built"] .body .m.lo{fill:color-mix(in oklab,var(--train) 42%,var(--s3))}
+[data-skin="built"] .buildc .chd2>:first-child{color:var(--train-t)}
+[data-skin="built"] .bchip .dot{background:var(--train)}
+[data-skin="built"] .bchip .dot.cold{background:none}
+[data-skin="built"] .bchip .dot.ok{background:var(--train)}
+[data-skin="built"] .bchip b{color:var(--train-t)}
+
+/* ---------- exercise drawings: figure in ink, the kit in cobalt, on a cobalt-tint tile ---------- */
+[data-skin="built"] .exd :is(.lb,.tor){stroke:color-mix(in oklab,var(--ink) 88%,var(--bg))}
+[data-skin="built"] .exd .tor[d$="Z"],[data-skin="built"] .exd .hd{fill:color-mix(in oklab,var(--ink) 88%,var(--bg))}
+[data-skin="built"] .exd .eq{fill:var(--train-l)}
+[data-skin="built"] .exd :is(.eq.plate,.eq.ring){fill:none;stroke:var(--train-l)}
+[data-skin="built"] .exd :is(.eq.bar,.eq.rope){stroke:var(--train-l)}
+[data-skin="built"] .exd .cab{stroke:color-mix(in oklab,var(--train-l) 60%,var(--bg))}
+[data-skin="built"] :is(.exrow,.sxh) .th{background:var(--train-n);box-shadow:none;border-radius:10px}
+[data-skin="built"] .exhero.draw{background:var(--train-n);border:0;border-radius:var(--r-card);margin-top:4px}
+[data-skin="built"] .exrow .spark .lline{stroke:var(--train-l)}
+[data-skin="built"] .exrow .spark .ldot{fill:var(--train-l)}
+
+/* ---------- TRAIN: week strip and the planned workout as the cobalt hero ---------- */
+[data-skin="built"] .wd .d.plan{box-shadow:inset 0 0 0 1.5px var(--train-l)}
+[data-skin="built"] .wd .d.done{background:var(--train)}
+[data-skin="built"] .wd.today{background:var(--train-n);color:var(--ink);box-shadow:inset 0 -3px 0 var(--train-l)}
+[data-skin="built"] .wd.today span{color:var(--train-t);opacity:1}
+[data-skin="built"] .wd.today .d.plan{box-shadow:inset 0 0 0 1.5px var(--train-l)}
+[data-skin="built"] .hcard.c-train.hero{background:var(--cf);color:var(--onc);border:0;border-radius:var(--r-card);padding:16px 16px 16px;gap:8px}
+[data-skin="built"] .hcard.hero .hh,[data-skin="built"] .hcard.hero .hh i{color:color-mix(in oklab,var(--onc) 72%,var(--cf))}
+[data-skin="built"] .hcard.hero .vv{font-size:52px;font-stretch:75%;font-weight:850;line-height:.86;text-transform:uppercase;letter-spacing:0}
+[data-skin="built"] .hcard.hero .btn{background:var(--onc);color:var(--cf)}
+[data-skin="built"] .hcard.hero .btn.ghost{background:none;color:var(--onc);box-shadow:inset 0 0 0 1.5px var(--onc)}
+
+/* ---------- workout session: cobalt header, cobalt-tint done sets ---------- */
+[data-skin="built"] .wohero{display:block;background:var(--cf);color:var(--onc);border-radius:var(--r-card);padding:14px 16px 16px;margin-top:12px}
+[data-skin="built"] .wohero>.wohead.mt{margin-top:0}
+[data-skin="built"] .wohero .wohead .big{color:var(--onc)}
+[data-skin="built"] .wohero :is(.lab,.gx .cmp,.hs small,.hs b em,.hs span){color:color-mix(in oklab,var(--onc) 70%,var(--cf))}
+[data-skin="built"] .wohero .gx .cmp b{color:var(--onc)}
+[data-skin="built"] .wohero .wohead .cmp button b{text-decoration-color:color-mix(in oklab,var(--onc) 45%,var(--cf))}
+[data-skin="built"] .wohero .hstats{border-color:color-mix(in oklab,var(--onc) 35%,var(--cf))}
+[data-skin="built"] .wohero .hs+.hs{border-left-color:color-mix(in oklab,var(--onc) 22%,var(--cf))}
+[data-skin="built"] .wohero .setbar i{box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--onc) 45%,var(--cf))}
+[data-skin="built"] .wohero .setbar i.f{background:var(--onc);box-shadow:none}
+[data-skin="built"] .wohero .setbar i.p{background:var(--sig);box-shadow:inset 0 0 0 1px var(--onc)}
+[data-skin="built"] .race .lane:not(.ghost) .track i{background:var(--train-l)}
+[data-skin="built"] .set.done{background:var(--train-n);color:var(--ink);border-bottom-color:var(--bg)}
+[data-skin="built"] .set.done .k{color:var(--train-t)}
+[data-skin="built"] .set.done .pv{color:var(--ink3)}
+[data-skin="built"] .set.done input{color:var(--ink)}
+[data-skin="built"] .set.done .ck{background:var(--train);color:var(--onc)}
+[data-skin="built"] .set.done .k.W{box-shadow:inset 0 0 0 1px var(--train-l);color:var(--train-t)}
+[data-skin="built"] .set.cur{box-shadow:inset 0 0 0 1.5px var(--train-l)}
+[data-skin="built"] .set.cur .ck{box-shadow:inset 0 0 0 1.5px var(--train-l);color:var(--train-l)}
+[data-skin="built"] .set:not(.done):not(.h) .ck{border-radius:var(--r1)}
+
+/* rest / workout / cardio dock in its category colour */
+[data-skin="built"] #dock:has(.dock.c-train){background:var(--train);color:var(--onc)}
+[data-skin="built"] #dock:has(.dock.c-move){background:var(--move);color:var(--onc)}
+[data-skin="built"] .dock:is(.c-train,.c-move) .lab{color:color-mix(in oklab,var(--onc) 68%,var(--cf))}
+[data-skin="built"] .dock:is(.c-train,.c-move) .meter{background:color-mix(in oklab,var(--onc) 22%,var(--cf))}
+[data-skin="built"] .dock:is(.c-train,.c-move) .meter i{background:var(--onc)}
+/* muscle levels (build sheet, muscle sheet) are training data: cobalt */
+[data-skin="built"] :is(.bml .meter,.meter.bml) i{background:var(--train-l)}
+[data-skin="built"] .dock:is(.c-train,.c-move) .btn.xs{color:var(--onc);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--onc) 45%,var(--cf))}
+[data-skin="built"] .dock:is(.c-train,.c-move) .btn.xs.solid{background:var(--onc);color:var(--cf);box-shadow:none}
+[data-skin="built"] .dock:is(.c-train,.c-move) .chev{color:var(--onc)}
+
+/* ---------- + log sheet: the snap card in citron, each row's mark in its category ---------- */
+[data-skin="built"] .lgo.hero2.c-food{background:var(--cf);color:var(--onc);border-radius:var(--r-card);box-shadow:var(--edge)}
+[data-skin="built"] .lgo.hero2.c-food .i{box-shadow:none;background:var(--onc);color:var(--cf)}
+[data-skin="built"] .lgo.hero2.c-food small{color:color-mix(in oklab,var(--onc) 70%,var(--cf))}
+[data-skin="built"] .lgo.hero2.c-food :is(.chev,.k){color:var(--onc)}
+[data-skin="built"] .lgo:not(.hero2):is(.c-food,.c-train,.c-move) .i{box-shadow:inset 0 0 0 1.5px var(--cl);color:var(--cl);background:var(--cn)}
+
+/* ---------- PROGRESS: the season card is the bold one (inverse), charts in category colour ---------- */
+[data-skin="built"] .seasonc{--inv:var(--ink);--invt:var(--oninv);background:var(--inv);color:var(--invt);border:0;border-radius:var(--r-card);padding:14px}
+[data-skin="built"] .seasonc>*{--ink:var(--invt);--ink2:color-mix(in oklab,var(--invt) 68%,var(--inv));--ink3:color-mix(in oklab,var(--invt) 55%,var(--inv));--line:color-mix(in oklab,var(--invt) 18%,var(--inv));--line2:color-mix(in oklab,var(--invt) 32%,var(--inv));--oninv:var(--inv)}
+[data-skin="built"] :is(.c-food,.c-train,.c-move)>.chd2>span:first-child{color:var(--ct)}
+[data-skin="built"] :is(.c-food,.c-train,.c-move) .chart .bfill{fill:var(--cl)}
+[data-skin="built"] :is(.c-food,.c-train,.c-move) .chart .bfill.cur{fill:var(--cn);stroke:var(--cl)}
+[data-skin="built"] :is(.c-food,.c-train,.c-move) .chart .bfill.hl{fill:var(--sig)}
+
+/* ---------- friends: workout posts carry cobalt ---------- */
+[data-skin="built"] .post.c-train .kv div{color:var(--ct)}
+[data-skin="built"] .post.c-train .ph b+span{color:var(--ct)}
+
+/* ---------- Wrapped: category panels go full colour (the record panel stays Blaze; the tier panel stays ink) ---------- */
+[data-skin="built"] .wr.bg-b{--wbg:var(--train);--wfg:#0E0D0B;--wdim:rgba(14,13,11,.68);--wln:rgba(14,13,11,.4)}
+[data-skin="built"] .wr.bg-e{--wbg:#E8F94A;--wfg:#0E0D0B;--wdim:rgba(14,13,11,.68);--wln:rgba(14,13,11,.4)}
+[data-skin="built"] .wr.bg-d{--wbg:#6E8BFF;--wfg:#0E0D0B;--wdim:rgba(14,13,11,.68);--wln:rgba(14,13,11,.4)}
+
+/* ---------- Settings → Appearance: a swatch per style (both skins) ---------- */
+.sws{display:inline-flex;gap:3px;margin-right:9px;vertical-align:-1px}
+.sws i{width:9px;height:9px;display:block}
+
+/* ---------- label icons: a small Lucide mark before section and stat labels, in the label's colour ---------- */
+[data-skin="built"] .xi{display:inline-grid;place-items:center;font-style:normal;color:inherit;flex:none}
+[data-skin="built"] .xi svg{width:14px;height:14px;stroke-width:2.25}
+[data-skin="built"] .minis .hh .xi{display:inline-grid;vertical-align:-2px;margin-right:7px}
+[data-skin="built"] .minis .hcard:not(.c-move) .hh .xi{color:var(--ink2)}
+[data-skin="built"] .hlab span{display:inline-flex;align-items:center;gap:8px}
+[data-skin="built"] .chd2>span:first-child{align-items:center}
+
+/* empty states get their icon back, quiet and large */
+[data-skin="built"] .empty>svg{display:block;width:28px;height:28px;margin:0 0 12px;color:var(--ink3);stroke-width:1.75}
+
+/* settings and list rows: icons sit on a soft tile instead of a hairline box */
+[data-skin="built"] .sheet .li .ic:not(.fm):not(.on){box-shadow:none;background:var(--s2);color:var(--ink)}

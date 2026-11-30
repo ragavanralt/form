@@ -53,4 +53,5 @@ No build step. Serve the folder (`npm start`, then open http://localhost:8080) a
 ## Credits
 
 - Avatars: “Thumbs” by DiceBear (CC0 1.0), recoloured, in assets/avatars. The default avatar is your initial on a gradient.
+- Icons: [Lucide](https://lucide.dev) (ISC licence, © Lucide Icons and Contributors; some icons derived from Feather, MIT), inlined in js/ui.js from lucide-static 1.84.0.
 - Muscle maps: polygon data adapted from react-body-highlighter by GV79 (MIT).

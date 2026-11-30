@@ -6,6 +6,7 @@ import { workoutTime } from '../habits.js';
 import { A, CH, I, $, openSheet, setSheet, closeSheet, toast, haptic, pickFiles, Sheet } from '../ui.js';
 import { aiOn, foodPhoto, foodText, foodRefine, errMsg } from '../ai.js';
 import { CARDIO, CARDIO_MET } from '../exercises.js';
+import { artMeals, artCardio } from '../art.js';
 
 const L = { files: [], img: null, ar: 1, res: null, items: [], type: '', ctl: null, sel: -1, src: 'ai', thumb: '' };
 const defType = () => { const h = new Date().getHours(); return h < 11 ? 'breakfast' : h < 16 ? 'lunch' : h < 22 ? 'dinner' : 'snack'; };
@@ -30,10 +31,10 @@ A.log = () => {
   const m = S.modules, k = R.day, d = get(k), isT = k === todayK(), hm = ts => new Date(ts).toTimeString().slice(0, 5);
   const os = isT && lockOn(S) ? orders(S, k) : [], od = id => os.find(o => o.id === id);
   const lateMeal = os.find(o => ['breakfast', 'lunch', 'dinner'].includes(o.id) && o.s === 'late');
-  const row = (act, ic, t, sub, k2 = `<span class="chev">${I.chev}</span>`, owed) => `<button class="lgo${owed ? ' owed' : ''}" data-act="${act}"><span class="i">${ic}</span><span><b>${t}</b><small>${sub}</small></span>${k2}</button>`;
-  const st = (a, b2) => `<span class="k">${a}${b2 ? '<br>' + b2 : ''}</span>`;
+  const row = (act, ic, t, sub, k2 = `<span class="chev">${I.chev}</span>`, owed) => `<button class="lgo${owed ? ' owed' : ''}${({ describe: ' c-food', foodSearch: ' c-food', waterSheet: ' c-food', pickWorkout: ' c-train', cardio: ' c-move', steps: ' c-move' })[act] || ''}" data-act="${act}"><span class="i">${ic}</span><span><b>${t}</b><small>${sub}</small></span>${k2}</button>`;
+  const st = (a, b2) => `<span class="k${a === 'Late' ? ' late' : ''}">${a}${b2 ? '<br>' + b2 : ''}</span>`;
   const out = [];
-  if (m.food) out.push(`<button class="lgo hero2" data-act="snap"><span class="i">${I.cam}</span><span><b>Snap a meal</b><small>${aiOn() ? 'Photo in, macros out' : 'Attach a photo and log it'}</small></span>${lateMeal ? `<span class="pill late">${lateMeal.n} late</span>` : `<span class="chev">${I.chev}</span>`}</button>`,
+  if (m.food) out.push(`<button class="lgo hero2 c-food" data-act="snap"><span class="i">${I.cam}</span><span><b>Snap a meal</b><small>${aiOn() ? 'Photo in, macros out' : 'Attach a photo and log it'}</small></span>${lateMeal ? `<span class="pill late">${lateMeal.n} late</span>` : `<span class="chev">${I.chev}</span>`}</button>`,
     `<div class="lab">Food</div>`,
     row('describe', I.spark, 'Describe it', '“2 eggs, toast, latte”'),
     row('foodSearch', I.search, 'Foods', 'Recent, favourites, manual', d.meals.length ? st(fmt(totals(d).cal), 'kcal') : undefined));
@@ -116,7 +117,7 @@ function reviewHTML() {
   const avgConf = L.items.filter(m => m.conf != null); const ac = avgConf.length ? avgConf.reduce((a, m) => a + m.conf, 0) / avgConf.length : null;
   const q = r.question && r.question.q ? r.question : null;
   return `${shotHTML(false)}
-  ${r.seen ? `<div class="seen"><span class="av2">${I.spark}</span><span>${esc(r.seen)}${ac != null ? ` <span class="conf ${confCls(ac)}">${Math.round(ac * 100)}% sure</span>` : ''}</span></div>` : ''}
+  ${r.seen ? `<div class="seen"><span class="av2">${I.ai}</span><span>${esc(r.seen)}${ac != null ? ` <span class="conf ${confCls(ac)}">${Math.round(ac * 100)}% sure</span>` : ''}</span></div>` : ''}
   <div class="sumrow mt"><div><small>Kcal</small><b id="tcal">${fmt(t.cal)}</b></div><div><small>Protein</small><b id="tp">${t.p}</b></div><div><small>Carbs</small><b id="tc">${t.c}</b></div><div><small>Fat</small><b id="tf">${t.f}</b></div></div>
   ${q ? `<div class="qbox mt"><b>${esc(q.q)}</b><div class="row wrap" style="gap:6px">${(q.options || []).slice(0, 4).map(o => `<button class="chip" data-act="foodAnswer" data-arg="${esc(o)}">${esc(o)}</button>`).join('')}</div><div class="row"><input id="fans" placeholder="Or type an answer"><button class="btn sm" data-act="foodAnswer">Update</button></div></div>` : ''}
   <div class="sec"><div class="lab">Items · tap to highlight</div>
@@ -176,7 +177,7 @@ function foodsHTML() {
   return `<div class="seg">${[['fav', 'Favourites'], ['recent', 'Recent'], ['manual', 'Manual']].map(([k, n]) => `<button class="${L.tab === k ? 'on' : ''}" data-act="fTab" data-arg="${k}">${n}</button>`).join('')}</div>
   ${L.tab === 'manual' ? manualHTML() : `<input type="search" class="mt" placeholder="Search" value="${esc(L.q || '')}" data-ch="fq" id="fqin">
   <p class="faint small mt">${Math.max(0, T.pro - t.p)} g protein and ${fmt(Math.max(0, T.cal - t.cal))} kcal left today</p>
-  <div class="list">${list.length ? list.slice(0, 40).map((m, i) => `<button class="li" data-act="fQuick" data-arg="${L.tab}|${(L.tab === 'fav' ? S.foods.fav : S.foods.recent).indexOf(m)}"><span class="ic fm">${foodMark(m)}</span><span><span class="t ell">${esc(m.name)}</span><span class="s">${m.p} P · ${m.c} C · ${m.f} F</span></span><span class="r">${fmt(m.cal)} kcal</span></button>`).join('') : `<div class="empty"><b>Nothing here</b><span>${L.tab === 'fav' ? 'Star a meal when you log it and it lands here.' : 'Foods you log show up here.'}</span></div>`}</div>`}`;
+  <div class="list">${list.length ? list.slice(0, 40).map((m, i) => `<button class="li" data-act="fQuick" data-arg="${L.tab}|${(L.tab === 'fav' ? S.foods.fav : S.foods.recent).indexOf(m)}"><span class="ic fm">${foodMark(m)}</span><span><span class="t ell">${esc(m.name)}</span><span class="s">${m.p} P · ${m.c} C · ${m.f} F</span></span><span class="r">${fmt(m.cal)} kcal</span></button>`).join('') : `<div class="empty">${q ? '' : artMeals()}<b>${q ? 'No match' : 'Nothing here'}</b><span>${L.tab === 'fav' ? 'Star a meal when you log it and it lands here.' : 'Foods you log show up here.'}</span></div>`}</div>`}`;
 }
 function manualHTML() {
   return `<div class="col mt"><div class="field"><span>Name</span><input id="mname" placeholder="Greek yogurt"></div>
@@ -211,7 +212,7 @@ A.eFav = id => { const m = findMeal(id); if (!m) return; const f = clean(m); S.f
 A.steps = () => { const d = get(R.day); openSheet('steps', 'Steps', `<p class="muted small" style="margin-top:-6px">Open Health or your watch app and type today’s total.</p><div class="field mt"><input id="stin" class="bigin" type="number" inputmode="numeric" value="${d.steps || ''}" placeholder="0"></div><div class="chips mt">${[2000, 5000, 8000, 10000, 12000].map(n => `<button class="chip" data-act="stSet" data-arg="${n}">${fmt(n)}</button>`).join('')}</div><button class="btn wide mt2" data-act="stSave">Save</button>`); setTimeout(() => { const e = $('#stin'); e && e.focus(); }, 250); };
 A.stSet = n => { $('#stin').value = n; };
 A.stSave = () => { day(R.day).steps = nint($('#stin').value); touch(R.day); closeSheet(); haptic(); render(); };
-A.cardio = () => { L.ct = L.ct || 'Incline walk'; const d = get(R.day); openSheet('cardio', 'Cardio', `${d.cardio.length ? `<div class="list mb">${d.cardio.map(c => `<div class="li"><span class="ic c-move">${I.run}</span><span><span class="t">${esc(c.type)}</span><span class="s">${c.min} min${c.kcal ? ' · ~' + c.kcal + ' kcal' : ''}${c.live ? ' · timed' : ''}</span></span><button class="x" data-act="cDel" data-arg="${c.id}" aria-label="Remove">${I.x}</button></div>`).join('')}</div>` : ''}
+A.cardio = () => { L.ct = L.ct || 'Incline walk'; const d = get(R.day); openSheet('cardio', 'Cardio', `${d.cardio.length ? `<div class="list mb">${d.cardio.map(c => `<div class="li"><span class="ic c-move">${I.run}</span><span><span class="t">${esc(c.type)}</span><span class="s">${c.min} min${c.kcal ? ' · ~' + c.kcal + ' kcal' : ''}${c.live ? ' · timed' : ''}</span></span><button class="x" data-act="cDel" data-arg="${c.id}" aria-label="Remove">${I.x}</button></div>`).join('')}</div>` : `<div class="empty sempty">${artCardio()}<b>No cardio yet</b><span>Pick a type, then time it live or add the minutes.</span></div>`}
   <div class="chips">${CARDIO.map(t => `<button class="chip ${L.ct === t ? 'on' : ''}" data-act="cType" data-arg="${t}">${t}</button>`).join('')}</div>
   <div class="field mt"><span>Minutes</span><input id="cmin" class="bigin" type="number" inputmode="numeric" placeholder="30"></div>
   <div class="chips mt">${[10, 20, 30, 45, 60].map(n => `<button class="chip" data-act="cSet" data-arg="${n}">${n} min</button>`).join('')}</div>
