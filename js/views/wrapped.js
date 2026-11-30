@@ -10,17 +10,19 @@ const range = st => `${md(st.start)} – ${md(st.end)}`;
 /* ---------- season card + sheet ---------- */
 export function seasonCard() {
   if (!on('seasons')) return '';
-  const se = seasonOf(), st = seasonStats(S, se.n), nx = st.next, prevAt = st.tier[1];
-  const frac = nx ? (st.wins - prevAt) / (nx[1] - prevAt) : 1;
-  return `<button class="card seasonc" data-act="seasonSheet" style="--tc:${st.tier[2]}"><div class="chd2"><span>Season ${se.n} · week ${se.week} of 6</span><b class="small faint">${se.left} days left</b></div>
-    <div class="row" style="gap:14px;margin-top:6px"><span class="tierbig">${st.tier[0]}</span><span class="grow"><div class="pbar" style="height:7px"><i style="width:${Math.round(frac * 100)}%;background:var(--tc)"></i></div><span class="faint small" style="display:block;margin-top:6px">${nx ? `${nx[1] - st.wins} more win${nx[1] - st.wins === 1 ? '' : 's'} to ${nx[0]}` : 'Top tier. Hold it'}</span></span></div></button>`;
+  const se = seasonOf(), st = seasonStats(S, se.n), nx = st.next, ti = TIERS.findIndex(t => t[0] === st.tier[0]);
+  const need = nx ? nx[1] - st.wins : 0;
+  return `<button class="seasonc" data-act="seasonSheet"><span class="bib"><span class="lab">Season</span><b>${String(se.n).padStart(2, '0')}</b><span class="lab">Wk ${se.week} / 6</span></span>
+    <span class="sinfo"><span class="lab">Tier</span><span class="tierbig">${st.tier[0]}</span>
+    <span class="ladder">${TIERS.map((t, i) => `<i class="${i <= ti ? 'f' : i === ti + 1 ? 'c' : ''}"></i>`).join('')}</span><span class="lab">${TIERS.map(t => `<span>${({ Bronze: 'Brz', Silver: 'Slv', Gold: 'Gld', Platinum: 'Plt', Diamond: 'Dia' })[t[0]] || t[0].slice(0, 3)}</span>`).join('')}</span>
+    <span class="small muted sline">${nx ? `${need} more win${need === 1 ? '' : 's'} to ${nx[0]}.` : 'Top tier. Hold it.'} ${se.left} day${se.left === 1 ? '' : 's'} left.</span></span></button>`;
 }
 A.seasonSheet = () => {
   const se = seasonOf(), st = seasonStats(S, se.n);
   const past = []; for (let n = se.n - 1; n >= 1; n--) { const p = seasonOf(addDays(EPOCH, (n - 1) * LEN)); if (p.end < (S.profile.start || todayK())) break; past.push(seasonStats(S, n)); }
   openSheet('season', `Season ${se.n}`, `<p class="muted small" style="margin-top:-6px">${range(st)} · Seasons are 6 weeks and everyone’s on the same one. Your tier comes from wins (days at 70+). When it ends you get a Wrapped to share.</p>
-  <div class="tiers mt">${TIERS.map(t => `<div class="${st.tier[0] === t[0] ? 'on' : ''} ${st.wins >= t[1] ? 'got' : ''}" style="--tc:${t[2]}"><i></i><b>${t[0]}</b><small>${t[1]}+ wins</small></div>`).join('')}</div>
-  <div class="g3 mt"><div class="stat center"><small>Wins</small><b class="n">${st.wins}</b></div><div class="stat center"><small>Workouts</small><b class="n">${st.workouts}</b></div><div class="stat center"><small>Best run</small><b class="n">${st.streak}</b></div></div>
+  <div class="tiers mt">${TIERS.map(t => `<div class="${st.tier[0] === t[0] ? 'on' : ''} ${st.wins >= t[1] ? 'got' : ''}"><i></i><b>${t[0]}</b><small>${t[1]}+ wins</small></div>`).join('')}</div>
+  <div class="hstats"><div class="hs"><small>Wins</small><b>${st.wins}</b></div><div class="hs"><small>Workouts</small><b>${st.workouts}</b></div><div class="hs"><small>Best run</small><b>${st.streak}<em>d</em></b></div></div>
   <button class="btn wide mt2" data-act="wrapNow" data-arg="${se.n}">${I.play} Watch your season so far</button>
   ${past.length ? `<div class="sec"><div class="lab">Past seasons</div><div class="list">${past.map(p => `<button class="li noic" data-act="wrapNow" data-arg="${p.n}"><span><span class="t">Season ${p.n} · ${p.tier[0]}</span><span class="s">${range(p)} · ${p.wins} wins · ${p.workouts} workouts</span></span><span class="chev">${I.play}</span></button>`).join('')}</div></div>` : ''}`);
 };
@@ -51,7 +53,6 @@ export function openWrapped(n, auto) {
 function paint() {
   const el = $('#wrapped'), s = W.sl[W.i], st = W.st;
   clearTimeout(W.t);
-  el.style.setProperty('--tc', st.tier[2]);
   el.innerHTML = `<div class="wr bg-${s.bg}"><div class="wbars">${W.sl.map((_, i) => `<i class="${i < W.i ? 'done' : i === W.i ? 'now' : ''}"></i>`).join('')}</div>
     <button class="wx" data-act="wrapClose" aria-label="Close">${I.x}</button>
     <div class="wbody">${s.av ? `<div class="wav">${avatar(S.profile.avatar || {}, 'lg', S.profile.name)}</div>` : ''}<span class="wk">${s.k}</span><b class="wbig ${/^[A-Za-z]/.test(s.big) ? 'word' : ''}">${s.big}</b><p class="ws">${s.s}</p>${s.chips ? `<div class="wchips">${s.chips.map(c => `<span>${c}</span>`).join('')}</div>` : ''}
@@ -65,30 +66,31 @@ A.wrapClose = () => { if (W) clearTimeout(W.t); W = null; const el = $('#wrapped
 
 /* ---------- share image (1080 × 1920, drawn on a canvas) ---------- */
 export async function card(st) {
-  try { await document.fonts.load('800 100px Sora'); await document.fonts.load('600 40px Sora'); } catch (e) {}
+  try { await document.fonts.load('850 100px "Mona Sans"'); await document.fonts.load('500 40px "JetBrains Mono"'); } catch (e) {}
   const c = document.createElement('canvas'); c.width = 1080; c.height = 1920;
-  const x = c.getContext('2d'), cs = getComputedStyle(document.documentElement), acc = cs.getPropertyValue('--acc').trim() || '#8b6cff', tc = st.tier[2];
-  const g = x.createLinearGradient(0, 0, 1080, 1920); g.addColorStop(0, '#0b0c10'); g.addColorStop(0.55, '#121320'); g.addColorStop(1, '#07070a'); x.fillStyle = g; x.fillRect(0, 0, 1080, 1920);
-  const glow = (cx, cy, r, col) => { const rg = x.createRadialGradient(cx, cy, 0, cx, cy, r); rg.addColorStop(0, col + '66'); rg.addColorStop(1, col + '00'); x.fillStyle = rg; x.fillRect(0, 0, 1080, 1920); };
-  glow(880, 260, 760, acc.length === 7 ? acc : '#8b6cff'); glow(120, 1700, 700, tc);
-  const F = (w, s) => `${w} ${s}px Sora, -apple-system, sans-serif`;
-  x.fillStyle = 'rgba(255,255,255,.55)'; x.font = F(600, 34); x.fillText('BUILT  ·  SEASON ' + st.n + (st.done ? ' WRAPPED' : ' SO FAR'), 90, 170);
-  x.fillStyle = '#fff'; x.font = F(800, 92); x.fillText(S.profile.name || 'My season', 90, 290);
-  x.fillStyle = 'rgba(255,255,255,.6)'; x.font = F(500, 38); x.fillText(range(st), 90, 350);
-  x.fillStyle = tc; x.font = F(800, 190); x.fillText(st.tier[0], 82, 600);
-  x.fillStyle = 'rgba(255,255,255,.7)'; x.font = F(500, 40); x.fillText(`${st.wins} wins · ${st.showed} of ${st.days} days logged`, 90, 680);
+  const x = c.getContext('2d'), INK = '#0E0D0B', PAPER = '#EDEAE3', GREY = '#A39F96', LINE = '#3A3732', BLAZE = '#FF5A1F';
+  const F = (w, s, cond) => { try { x.fontStretch = cond ? 'condensed' : 'normal'; } catch (e) {} return `${w} ${s}px "Mona Sans", -apple-system, sans-serif`; }, M = (w, s) => `${w} ${s}px "JetBrains Mono", ui-monospace, monospace`;
+  const rule = (y, h = 3, col = PAPER) => { x.fillStyle = col; x.fillRect(90, y, 900, h); };
+  x.fillStyle = INK; x.fillRect(0, 0, 1080, 1920);
+  x.fillStyle = GREY; x.font = M(500, 30); x.fillText(('Built · Season ' + st.n + (st.done ? ' · Wrapped' : ' · so far')).toUpperCase(), 90, 150);
+  rule(180);
+  x.fillStyle = PAPER; x.font = F(780, 84); x.fillText(S.profile.name || 'My season', 90, 290);
+  x.fillStyle = GREY; x.font = M(500, 32); x.fillText(range(st).toUpperCase(), 90, 350);
+  x.fillStyle = BLAZE; x.fillRect(90, 410, 900, 230);
+  x.fillStyle = INK; x.font = M(700, 30); x.fillText('TIER', 120, 460);
+  x.font = F(880, 150, 1); x.fillText(st.tier[0].toUpperCase(), 116, 610);
+  x.fillStyle = PAPER; x.font = M(500, 32); x.fillText(`${st.wins} WINS · ${st.showed} OF ${st.days} DAYS LOGGED`, 90, 710);
   const cells = [['Workouts', fmt(st.workouts)], ['Volume', st.vol >= 10000 ? Math.round(st.vol / 1000) + 'k' : fmt(st.vol)], ['PRs', fmt(st.prs)], ['Best run', st.streak + 'd'], ['Muscle levels', '+' + st.levels], ['Protein / day', st.avgPro ? st.avgPro + 'g' : '–']];
   cells.forEach(([l, v], i) => {
-    const cx = 90 + (i % 2) * 460, cy = 800 + Math.floor(i / 2) * 250;
-    x.fillStyle = 'rgba(255,255,255,.06)'; roundRect(x, cx, cy, 420, 210, 36); x.fill();
-    x.fillStyle = 'rgba(255,255,255,.55)'; x.font = F(600, 32); x.fillText(l, cx + 40, cy + 66);
-    x.fillStyle = '#fff'; x.font = F(800, 92); x.fillText(v, cx + 38, cy + 170);
+    const cx = 90 + (i % 2) * 460, cy = 790 + Math.floor(i / 2) * 250;
+    x.fillStyle = LINE; x.fillRect(cx, cy, 430, 2);
+    x.fillStyle = GREY; x.font = M(500, 28); x.fillText(l.toUpperCase(), cx, cy + 56);
+    x.fillStyle = PAPER; x.font = F(850, 130, 1); x.fillText(v, cx - 4, cy + 190);
   });
-  if (st.lift) { x.fillStyle = 'rgba(255,255,255,.55)'; x.font = F(600, 32); x.fillText('BIGGEST JUMP', 90, 1640); x.fillStyle = '#fff'; x.font = F(700, 52); x.fillText(`${st.lift.name}  +${Math.round(st.lift.pct * 100)}%`, 90, 1712); }
-  x.fillStyle = 'rgba(255,255,255,.4)'; x.font = F(600, 30); x.fillText('Made with Built', 90, 1830);
+  if (st.lift) { rule(1580, 2, LINE); x.fillStyle = GREY; x.font = M(500, 28); x.fillText('BIGGEST JUMP', 90, 1636); x.fillStyle = PAPER; x.font = F(720, 52); x.fillText(`${st.lift.name}  +${Math.round(st.lift.pct * 100)}%`, 90, 1708); }
+  rule(1770); x.fillStyle = GREY; x.font = M(500, 28); x.fillText('MADE WITH BUILT', 90, 1830);
   return new Promise(r => c.toBlob(r, 'image/png'));
 }
-function roundRect(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
 A.wrapShare = async () => {
   if (!W) return;
   const st = W.st, blob = await card(st); if (!blob) { toast('Couldn’t make the image'); return; }

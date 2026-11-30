@@ -135,6 +135,10 @@ t('lock in: weekly contract, today’s orders, overdue, reckoning, calendar alar
   S.days[T].skip = { lunch: true }; assert.ok(!overdue(S, T, new Date(T + 'T15:00:00')).some(o => o.id === 'lunch'), 'skipped is not overdue');
   const y = addDays(T, -1); S.days[y] = { meals: [], cardio: [], supps: {}, steps: 0, water: 0, weight: 0, wo: null };
   assert.ok(missesOf(S, y).length >= 3); const r = reckoningDue(S, T); assert.equal(r.k, y);
+  assert.ok(r.items.length >= 3 && r.items.every(x => x.missed), 'reckoning lists every order');
+  S.days[y].meals.push({ type: 'lunch', name: 'Rice', cal: 600, p: 40, c: 0, f: 0, t: '12:41' });
+  assert.equal(reckoningDue(S, T).items.find(x => x.id === 'lunch').at, '12:41', 'done orders show when');
+  S.days[y].meals = [];
   S.lock.log[y] = { why: 'Forgot' }; assert.equal(reckoningDue(S, T), null, 'answered once');
   const ls = lockState(S, T); assert.equal(ls.lvl, 'hard'); assert.deepEqual(ls.skip, ['lunch']);
   assert.ok(lockRecord(S, T).days.length > 0);

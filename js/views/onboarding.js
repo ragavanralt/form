@@ -2,8 +2,6 @@
 import { S, save, replaceState, hasV1, readV1, render } from '../store.js';
 import { MODULES, ACTIVITY, suggestTargets, migrateV1, todayK, esc, num, nint, uid, normalize, freshState } from '../core.js';
 import { A, CH, I, $, toast, haptic, confetti, pickFiles } from '../ui.js';
-import { arings as rings0 } from '../charts.js';
-const rings = (it, size) => rings0(it.map((x, i) => ({ f: x.f, k: ['fuel', 'train', 'move'][i] })), size, 20, 5);
 import { PROGRAMS, findEx } from '../exercises.js';
 import { applyProgram } from './train.js';
 import { aiOn, setGemKey, testKey, planFromText, errMsg, gemKey } from '../ai.js';
@@ -25,13 +23,13 @@ function opt(act, arg, on, icon, c, title, sub) { return `<button class="opt c-$
 function draw() {
   const s = STEPS[OB.i], P = S.profile; let h = '';
   if (s === 'welcome') {
-    h = `<div class="hello"><img class="hlogo" src="icon-512.png" alt=""><h1>Built</h1><p>Train, eat, show up. Watch every muscle level up.</p></div>
-    <div class="col" style="gap:14px"><div class="feat"><span class="fi">${I.cam}</span><span><b>Snap your food</b><span>AI counts it and shows its work.</span></span></div>
+    h = `<div class="hello"><span class="lab">Food · Training · Habits</span><h1>Built</h1><p>Train, eat, show up. Watch every muscle level up.</p></div>
+    <div class="feats"><div class="feat"><span class="fi">${I.cam}</span><span><b>Snap your food</b><span>AI counts it and shows its work.</span></span></div>
     <div class="feat"><span class="fi">${I.dumb}</span><span><b>Your build levels up</b><span>Every set grows the muscles it works.</span></span></div>
     <div class="feat"><span class="fi">${I.bolt}</span><span><b>A new drop every day</b><span>One challenge, gone at midnight.</span></span></div></div>
     <div class="foot"><button class="btn wide" data-act="obNext">Get started</button>${hasV1() ? `<button class="btn ghost wide" data-act="obV1">Bring in my data from the old Form</button>` : ''}<button class="btn line wide" data-act="obRestore">Restore a backup</button></div>`;
   } else if (s === 'name') {
-    h = `${bar()}<h1>What should we call you?</h1><p class="lead">Just a first name is fine.</p><input id="obn" value="${esc(P.name)}" placeholder="Your name" style="font-size:22px;font-weight:600" autocomplete="given-name">
+    h = `${bar()}<h1>What should we call you?</h1><p class="lead">Just a first name is fine.</p><input id="obn" class="bigin l" value="${esc(P.name)}" placeholder="Your name" autocomplete="given-name">
     <div class="foot"><button class="btn wide" data-act="obNext">Continue</button></div>`;
   } else if (s === 'goals') {
     const g = P.goals || [];
@@ -56,7 +54,7 @@ function draw() {
     const row = (k, n, sub, u2) => `<div class="tgt"><span><b>${n}</b><span>${sub}</span></span><div class="unit"><input type="number" inputmode="numeric" value="${T[k]}" data-ch="obT" data-k="${k}"><i>${u2}</i></div></div>`;
     h = `${bar()}<h1>Your daily targets</h1><p class="lead">${bmrLine(sg)}</p>
     <div class="card">${S.modules.food ? row('cal', 'Calories', P.goal === 'cut' ? 'A steady deficit' : P.goal === 'bulk' ? 'A small surplus' : 'Maintenance', 'kcal') + row('pro', 'Protein', 'About 1.8–2 g per kg', 'g') + row('carb', 'Carbs', '', 'g') + row('fat', 'Fat', '', 'g') : ''}${S.modules.steps ? row('steps', 'Steps', '', '') : ''}${S.modules.cardio ? row('cardio', 'Cardio', 'Per day', 'min') : ''}${S.modules.water ? row('water', 'Water', '', 'ml') : ''}</div>
-    <div class="card" style="background:var(--accs);border-color:transparent"><div class="row" style="gap:8px;margin-bottom:8px"><span style="color:var(--acc)">${I.spark}</span><b>Or let the AI set you up</b></div><textarea id="obai" placeholder="e.g. 21, 5'10 175 lb, want to lean out for summer, gym 4x a week push pull legs, take creatine, hate cardio" style="min-height:84px">${esc(OB.ai)}</textarea>
+    <div class="card aibox"><div class="chd"><h3>${I.spark}Or let the AI set you up</h3></div><textarea id="obai" placeholder="e.g. 21, 5'10 175 lb, want to lean out for summer, gym 4x a week push pull legs, take creatine, hate cardio" style="min-height:84px">${esc(OB.ai)}</textarea>
     ${aiOn() ? `<button class="btn sm mt" data-act="obAI">${OB.busy ? '<span class="spin"></span> Building…' : 'Build my plan'}</button>` : `<p class="faint small" style="margin:8px 0 0">Add a free Gemini key at the AI step to use this. You can come back.</p>`}<div id="obaiout">${OB.plan ? `<div class="note mt">${esc(OB.plan.summary || '')}</div>${(OB.plan.tips || []).map(t => `<div class="tip mt">${I.bulb}<span>${esc(t)}</span></div>`).join('')}` : ''}</div></div>
     <div class="foot"><button class="btn wide" data-act="obNext">Looks good</button></div>`;
   } else if (s === 'training') {
@@ -69,7 +67,7 @@ function draw() {
     <div class="foot"><button class="btn wide" data-act="obNext">${OB.prog || has ? 'Continue' : 'Skip for now'}</button></div>`;
   } else if (s === 'supps') {
     const names = ['Creatine', 'Protein powder', 'Multivitamin', 'Vitamin D', 'Fish oil', 'Magnesium', 'Pre-workout', 'Electrolytes'];
-    h = `${bar()}<h1>Your daily stack</h1><p class="lead">Tick them off each day. They count toward your score.</p><div class="row wrap" style="gap:8px">${names.map(n => `<button class="chip ${S.supps.some(x => x.name === n) ? 'on' : ''}" data-act="obSupp" data-arg="${n}">${n}</button>`).join('')}</div>
+    h = `${bar()}<h1>Your daily stack</h1><p class="lead">Tick them off each day. They count toward your score.</p><div class="chips">${names.map(n => `<button class="chip ${S.supps.some(x => x.name === n) ? 'on' : ''}" data-act="obSupp" data-arg="${n}">${n}</button>`).join('')}</div>
     <div class="row"><input id="obsx" placeholder="Something else"><button class="btn ghost" data-act="obSuppAdd">Add</button></div>
     <div class="foot"><button class="btn wide" data-act="obNext">Continue</button></div>`;
   } else if (s === 'social') {
@@ -87,12 +85,12 @@ function draw() {
     const can = pushCan(), inSafari = isIOS() && !standalone(), F = S.modules.food, T = S.modules.train;
     const ex = [[I.calendar, 'Every morning', T ? 'What’s on today: your workout and today’s drop' : 'Today’s drop and your plan'], F ? [I.leaf, 'At your meal times', 'Lunch: chicken rice bowl. Tap when you’ve eaten it'] : null, T ? [I.dumb, 'At your training time', 'Time for Upper. Your ghost lifted 7,900 kg'] : null, [I.moon, 'Every night', 'Today: 78 · Win. ✓ Workout · ✗ Protein. Plan tomorrow?']].filter(Boolean);
     h = `${bar()}<h1>Stay on track without thinking</h1><p class="lead">Built learns when you usually eat and train, and reminds you then. Never more than 6 a day, and nothing for things you’ve already logged.</p>
-    <div class="col" style="gap:12px">${ex.map(([ic, t, b]) => `<div class="npv"><span class="fi">${ic}</span><span><b>${t}</b><span>${b}</span></span></div>`).join('')}</div>
+    <div class="npvs">${ex.map(([ic, t, b]) => `<div class="npv"><span class="fi">${ic}</span><span><b>${t}</b><span>${b}</span></span></div>`).join('')}</div>
     ${inSafari ? '<div class="note mt">On iPhone, notifications work once Built is on your Home Screen. Add it (Share → Add to Home Screen), open it from there and turn them on in Settings → Notifications.</div>' : ''}
     <div class="foot">${can && !pushOnNow() ? `<button class="btn wide" data-act="obPush">${I.bell} Turn on reminders</button><button class="btn ghost wide" data-act="obNext">Not now</button>` : `<button class="btn wide" data-act="obNext">${pushOnNow() ? 'Reminders are on. Continue' : 'Continue'}</button>`}</div>`;
   } else if (s === 'done') {
-    h = `<div class="hello" style="min-height:300px">${rings([{ f: 1, c: 'food' }, { f: 1, c: 'train' }, { f: 1, c: 'move' }], 220, 18, 6)}<h1>You’re set${P.name ? ', ' + esc(P.name.split(' ')[0]) : ''}.</h1><p>Every day gets a score out of 100. 70 is a win. Win days to build your streak and climb levels.</p></div>
-    <div class="col" style="gap:14px"><div class="feat"><span class="fi">${I.plus}</span><span><b>The + button logs anything</b><span>Snap a meal, start a workout, tick your stack.</span></span></div>
+    h = `<div class="hello done"><div class="gauge md"><span class="lab"><span>A win</span><span>/ 100</span></span><b class="big">70</b><span class="gx"><span class="pill win">Win</span><span class="cmp"><b>45</b> keeps the streak</span></span></div><h1>You’re set${P.name ? ', ' + esc(P.name.split(' ')[0]) : ''}.</h1><p>Every day gets a score out of 100. 70 is a win. Win days to build your streak and climb levels.</p></div>
+    <div class="feats"><div class="feat"><span class="fi">${I.plus}</span><span><b>The + button logs anything</b><span>Snap a meal, start a workout, tick your stack.</span></span></div>
     <div class="feat"><span class="fi">${I.bolt}</span><span><b>The coach shows your next best move</b><span>It ranks what’s left by how many points it’s worth.</span></span></div>
     <div class="feat"><span class="fi">${I.calendar}</span><span><b>Close out each night</b><span>Get your recap${P.social === 'friends' ? ' and post it for your friends' : ''}.</span></span></div></div>
     <div class="foot"><button class="btn wide" data-act="obFinish">Let’s go</button></div>`;
@@ -153,7 +151,7 @@ A.obImp = async () => {
 A.obSupp = n => { const i = S.supps.findIndex(x => x.name === n); if (i >= 0) S.supps.splice(i, 1); else S.supps.push({ id: n === 'Creatine' ? 'creatine' : uid(), name: n, dose: { Creatine: '5 g', 'Vitamin D': '1000 IU' }[n] || '' }); draw(); };
 A.obSuppAdd = () => { const n = ($('#obsx').value || '').trim(); if (n) { S.supps.push({ id: uid(), name: n, dose: '' }); draw(); } };
 A.obSoc = v => { S.profile.social = v; draw(); };
-A.obKey = async () => { const k = ($('#obkey').value || '').trim(); const out = $('#obkeyout'); if (!k) return; out.innerHTML = '<div class="thinking"><span class="spin"></span>Testing…</div>'; try { await testKey(k); out.innerHTML = `<div class="note mt" style="color:var(--win)">${I.check.replace('<svg', '<svg style="width:14px;height:14px;vertical-align:-2px"')} Key works. AI is on.</div>`; } catch (e) { out.innerHTML = `<div class="err mt">${esc(errMsg(e))}</div>`; } };
+A.obKey = async () => { const k = ($('#obkey').value || '').trim(); const out = $('#obkeyout'); if (!k) return; out.innerHTML = '<div class="thinking"><span class="spin"></span>Testing…</div>'; try { await testKey(k); out.innerHTML = `<div class="note ok mt">${I.check} Key works. AI is on.</div>`; } catch (e) { out.innerHTML = `<div class="err mt">${esc(errMsg(e))}</div>`; } };
 A.obNextNoKey = () => { go(1); };
 A.obPush = async (a, btn) => { if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Turning on…'; } try { await pushOn(); toast('Reminders on'); } catch (e) { toast(pushErr(e), null, 6000); } go(1); };
 A.obFinish = () => {

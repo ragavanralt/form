@@ -11,6 +11,14 @@ export const STAGES = { hard: { meal: [0, 45, 120], wo: [0, 45, 105], cardio: [0
 const MEAL3 = ['breakfast', 'lunch', 'dinner'];
 const toMin = hm => { const m = /^(\d{1,2}):(\d{2})$/.exec(hm || ''); return m ? +m[1] * 60 + +m[2] : null; };
 const nowMin = (now = new Date()) => now.getHours() * 60 + now.getMinutes();
+const hhmm = ms => { if (!ms) return ''; const t = new Date(ms); return String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0'); };
+// When something got done, as HH:MM, if we know.
+export function doneAt(d, id) {
+  if (!d) return '';
+  if (id === 'wo') return d.wo && (d.wo.end || d.wo.start) ? hhmm(d.wo.end || d.wo.start) : '';
+  const ts = (d.meals || []).filter(m => m.type === id && /^\d{1,2}:\d{2}$/.test(m.t || '')).map(m => m.t.padStart(5, '0')).sort();
+  return ts[0] || '';
+}
 export const mealDone = (d, t) => !!(d && ((d.meals || []).some(m => m.type === t) || (d.skip && d.skip[t])));
 
 // This week (Mon–Sun) against the contract.
@@ -40,16 +48,22 @@ export function reckoningDue(S, today = todayK()) {
   const k = addDays(today, -1), L = S.lock;
   if (!L.since || k < L.since || (L.log && L.log[k])) return null;
   const miss = missesOf(S, k);
-  return miss.length ? { k, miss } : null;
+  if (!miss.length) return null;
+  const d = S.days[k] || {}, fx = planned(S, k), all = [];
+  if (S.modules.food) MEAL3.slice(0, 1).forEach(t => all.push(t));
+  if (S.modules.train && fx !== 'rest') all.push('wo');
+  if (S.modules.food) MEAL3.slice(1).forEach(t => all.push(t));
+  const items = all.map(id => { const m = miss.find(x => x.id === id); return m ? { id, n: id === 'wo' ? m.n : MEAL_L[id], missed: true } : { id, n: id === 'wo' ? routineName(S, fx) : MEAL_L[id], missed: false, at: doneAt(d, id) || (id !== 'wo' && d.skip && d.skip[id] ? 'Skipped' : 'Done') }; });
+  return { k, miss, items };
 }
 
 // Today's list: each meal, the workout, cardio. Status: done, late (past due), next (still to come).
 export function orders(S, today = todayK(), now = new Date()) {
   const d = S.days[today] || {}, mt = mealTimes(S, today), m = nowMin(now), out = [], wk = lockWeek(S, today);
   const st = (done, at, grace = 30) => done ? 'done' : toMin(at) != null && m > toMin(at) + grace ? 'late' : 'next';
-  if (S.modules.food) MEAL3.forEach(t => out.push({ id: t, n: MEAL_L[t], at: mt[t].at, s: st(mealDone(d, t), mt[t].at), skip: !!(d.skip && d.skip[t]), late: Math.max(0, m - toMin(mt[t].at)) }));
+  if (S.modules.food) MEAL3.forEach(t => out.push({ id: t, n: MEAL_L[t], at: mt[t].at, s: st(mealDone(d, t), mt[t].at), done: doneAt(d, t), skip: !!(d.skip && d.skip[t]), late: Math.max(0, m - toMin(mt[t].at)) }));
   const fx = planned(S, today);
-  if (S.modules.train && fx !== 'rest') { const at = workoutTime(S, today).at; out.push({ id: 'wo', n: routineName(S, fx), at, s: st(liftDone(d), at, 45), late: Math.max(0, m - toMin(at)) }); }
+  if (S.modules.train && fx !== 'rest') { const at = workoutTime(S, today).at; out.push({ id: 'wo', n: routineName(S, fx), at, s: st(liftDone(d), at, 45), done: doneAt(d, 'wo'), late: Math.max(0, m - toMin(at)) }); }
   if (S.modules.cardio && lockOn(S) && (wk.cNeed || wk.cardioToday)) { const at = S.lock.cardioAt; out.push({ id: 'cardio', n: wk.cNeed ? `${wk.cNeed} min cardio` : 'Cardio', at, s: st(!wk.cNeed, at, 60), late: Math.max(0, m - toMin(at)) }); }
   return out.sort((a, b) => (toMin(a.at) || 0) - (toMin(b.at) || 0));
 }

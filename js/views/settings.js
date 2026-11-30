@@ -15,15 +15,14 @@ import { readBackup } from '../backup.js';
 export function applyTheme() {
   const r = document.documentElement, th = new URLSearchParams(location.search).get('theme') || S.settings.theme;
   const dark = th === 'dark' || (th === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
-  r.dataset.theme = dark ? 'dark' : 'light'; r.dataset.acc = S.settings.accent || 'violet';
-  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = dark ? '#0b0c0f' : '#f3f5f8';
+  r.dataset.theme = dark ? 'dark' : 'light';
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = dark ? '#0E0D0B' : '#F1EEE6';
 }
-const ACC = [['violet', '#8b6cff'], ['indigo', '#5e6bff'], ['blue', '#3d8bff'], ['cyan', '#22c8e6'], ['mint', '#2fd6a3'], ['lime', '#c6f432'], ['gold', '#ffc233'], ['orange', '#ff7a2f'], ['red', '#ff4545'], ['pink', '#ff4f9a'], ['magenta', '#d14dff'], ['mono', 'var(--ink)']];
 const row = (act, ic, c, t, s, r = `<span class="chev">${I.chev}</span>`, arg = '') => `<button class="li" data-act="${act}" data-arg="${arg}"><span class="ic c-${c}">${ic}</span><span><span class="t">${t}</span>${s ? `<span class="s">${s}</span>` : ''}</span>${r}</button>`;
 
 A.settings = () => {
   const P = S.profile, me = Social.auth && Social.auth.me;
-  openSheet('settings', 'Settings', `<button class="card tight row" data-act="setProfile" style="width:100%;text-align:left;gap:12px">${avatar(me ? me.avatar : P.avatar || {}, 'md', P.name)}<span class="grow"><b style="display:block">${esc(P.name || 'Your profile')}</b>${P.avatar && P.avatar.ti ? `<span class="ttl sm">${esc(P.avatar.ti)}</span> ` : ''}<span class="faint small">${me ? '@' + esc(me.handle) + ' · ' : ''}${{ cut: 'Losing fat', maintain: 'Maintaining', bulk: 'Building muscle' }[P.goal]}</span></span><span class="chev">${I.chev}</span></button>
+  openSheet('settings', 'Settings', `<button class="li profrow" data-act="setProfile">${avatar(me ? me.avatar : P.avatar || {}, 'md', P.name)}<span><span class="t">${esc(P.name || 'Your profile')}</span><span class="s">${P.avatar && P.avatar.ti ? `<span class="ttl sm">${esc(P.avatar.ti)}</span> ` : ''}${me ? '@' + esc(me.handle) + ' · ' : ''}${{ cut: 'Losing fat', maintain: 'Maintaining', bulk: 'Building muscle' }[P.goal]}</span></span><span class="chev">${I.chev}</span></button>
   <div class="sec"><div class="lab">Your app</div><div class="card tight"><div class="list">
     ${row('setModules', I.list, 'accent', 'What I track', MODULES.filter(m => S.modules[m.id]).map(m => m.n).join(', '))}
     ${row('setFeatures', I.spark, 'habit', 'Features', FEATURES.filter(f => S.settings.features[f.id] !== false).length + ' of ' + FEATURES.length + ' on')}
@@ -46,7 +45,7 @@ A.settings = () => {
     ${row('moreData', I.list, 'habit', 'Copy or export', 'Copy a backup, or a spreadsheet of every day')}
     ${row('resetApp', I.trash, 'pro', 'Start over', 'Wipe this phone and run setup again', '')}
   </div></div></div>
-  <p class="faint tiny center mt">Built · Your log lives on this phone. Friends see only what you share.<br><a class="link" href="classic/">Open Form Classic</a></p>`, { full: true });
+  <p class="lab mt2">Built · Your log lives on this phone. Friends see only what you share.</p><p class="mt"><a class="link" href="classic/">Open Form Classic</a></p>`, { full: true });
 };
 
 /* ---------- profile ---------- */
@@ -79,14 +78,13 @@ A.setTargets = () => {
 };
 CH.tSet = el => { S.targets[el.dataset.k] = nint(el.value); touch(); render(); };
 A.tSuggest = () => { const sg = suggestTargets(S.profile); Object.assign(S.targets, { cal: sg.cal, pro: sg.pro, carb: sg.carb, fat: sg.fat }); touch(); A.setTargets(); render(); };
-A.setScore = () => { const w = weights(S); openSheet('sc', 'How scoring works', `<p class="muted" style="margin-top:-6px">Each day is scored out of 100 from the things you track. <b style="color:var(--ink)">70+ is a win</b>, 45+ keeps your streak alive.</p><div class="card tight"><div class="list">${Object.entries(w).map(([k, v]) => `<div class="li noic"><span><span class="t">${PART[k].n}</span><span class="s">${{ cal: S.profile.goal === 'cut' ? 'Full points from 600 under your goal to 100 over' : S.profile.goal === 'bulk' ? 'Full points from 100 under to anything over' : 'Full points within 150 of your goal', pro: 'Full at your goal, scales up from 30%', train: 'Finish the planned workout. Rest days count', cardio: 'Scales up to your daily minutes', steps: 'Scales up to your step goal', water: 'Scales up to your water goal', supps: 'Share of your stack taken' }[k]}</span></span><span class="r b">${Math.round(v)}</span></div>`).join('')}</div></div><button class="btn wide mt2" data-act="settings">Done</button>`); };
+A.setScore = () => { const w = weights(S); openSheet('sc', 'How scoring works', `<p class="muted" style="margin-top:-6px">Each day is scored out of 100 from the things you track. <b class="ink">70+ is a win</b>, 45+ keeps your streak alive.</p><div class="card tight"><div class="list">${Object.entries(w).map(([k, v]) => `<div class="li noic"><span><span class="t">${PART[k].n}</span><span class="s">${{ cal: S.profile.goal === 'cut' ? 'Full points from 600 under your goal to 100 over' : S.profile.goal === 'bulk' ? 'Full points from 100 under to anything over' : 'Full points within 150 of your goal', pro: 'Full at your goal, scales up from 30%', train: 'Finish the planned workout. Rest days count', cardio: 'Scales up to your daily minutes', steps: 'Scales up to your step goal', water: 'Scales up to your water goal', supps: 'Share of your stack taken' }[k]}</span></span><span class="r b">${Math.round(v)}</span></div>`).join('')}</div></div><button class="btn wide mt2" data-act="settings">Done</button>`); };
 
 /* ---------- look ---------- */
-A.setLook = () => openSheet('look', 'Appearance', `<div class="lab faint small b">MODE</div><div class="seg mt">${[['dark', 'Dark'], ['light', 'Light'], ['system', 'Auto']].map(([k, l]) => `<button class="${S.settings.theme === k ? 'on' : ''}" data-act="lkTheme" data-arg="${k}">${l}</button>`).join('')}</div>
-  <div class="lab faint small b mt2">ACCENT</div><div class="swatches mt">${ACC.map(([k, c]) => `<button style="background:${c}" class="${(S.settings.accent || 'violet') === k ? 'on' : ''}" data-act="lkAcc" data-arg="${k}" aria-label="${k}"></button>`).join('')}</div>
+A.setLook = () => openSheet('look', 'Appearance', `<div class="lab mt">Mode</div><div class="seg mt">${[['dark', 'Dark'], ['light', 'Light'], ['system', 'Auto']].map(([k, l]) => `<button class="${S.settings.theme === k ? 'on' : ''}" data-act="lkTheme" data-arg="${k}">${l}</button>`).join('')}</div>
+  <p class="faint small mt">Auto follows your phone. The orange is fixed: it only ever means late, missed or a record.</p>
   <button class="btn wide mt2" data-act="settings">Done</button>`);
 A.lkTheme = t => { S.settings.theme = t; save(); applyTheme(); A.setLook(); };
-A.lkAcc = a => { S.settings.accent = a; save(); applyTheme(); A.setLook(); render(); };
 
 /* ---------- AI ---------- */
 A.setAI = () => openSheet('ai', 'AI', `<p class="muted small" style="margin-top:-6px">Powers photo logging, meal descriptions, plan building, workout import and coaching. Uses your own free Google Gemini key, stored only on this phone.</p>
@@ -100,9 +98,9 @@ A.aiClear = () => { setGemKey(''); A.setAI(); render(); };
 /* ---------- friends + privacy ---------- */
 A.setFriends = () => {
   const sh = S.settings.share;
-  openSheet('fp', 'Friends and privacy', `${Social.on ? `<div class="card tight row" style="gap:12px">${avatar(Social.auth.me.avatar, 'md', Social.auth.me.display)}<span class="grow"><b style="display:block">${esc(Social.auth.me.display)}</b><span class="faint small">@${esc(Social.auth.me.handle)}</span></span></div>` : `<div class="note">Not signed in. <button class="link" data-act="go" data-arg="friends">Set up friends</button></div>`}
+  openSheet('fp', 'Friends and privacy', `${Social.on ? `<div class="li">${avatar(Social.auth.me.avatar, 'md', Social.auth.me.display)}<span><span class="t">${esc(Social.auth.me.display)}</span><span class="s">@${esc(Social.auth.me.handle)}</span></span><span></span></div>` : `<div class="note">Not signed in. <button class="link" data-act="go" data-arg="friends">Set up friends</button></div>`}
   <div class="sec"><div class="lab">What friends can see</div><div class="card tight"><div class="list">${[['scores', 'Day scores and streak', 'Powers the league and head to head'], ['workouts', 'Workouts', 'Name, time, volume, muscles'], ['prs', 'Personal records', 'Shown on your workout posts']].map(([k, t, s]) => `<div class="li noic"><span><span class="t">${t}</span><span class="s">${s}</span></span>${toggle('shareT', sh[k], k)}</div>`).join('')}</div></div><p class="faint small">Meals, photos and body weight are never shared.</p></div>
-  ${Social.on ? `<div class="sec"><div class="row"><button class="btn ghost grow" data-act="sOut">Sign out</button><button class="btn danger grow" data-act="sDel">Delete account</button></div></div>` : ''}`);
+  ${Social.on ? `<div class="sec"><div class="row"><button class="btn ghost grow" data-act="sOut">Sign out</button><button class="btn line grow bad" data-act="sDel">Delete account</button></div></div>` : ''}`);
 };
 A.shareT = k => { S.settings.share[k] = !S.settings.share[k]; save(); A.setFriends(); syncStats(true); };
 A.sOut = async () => { await socialSignOut(); toast('Signed out'); A.setFriends(); };
@@ -154,7 +152,7 @@ A.setCal = () => {
   const on = calOn();
   openSheet('cal', 'Calendar', `<p class="muted small" style="margin-top:-6px">Your log in Apple or Google Calendar, kept up to date as you log:</p>
   <div class="card tight"><div class="list">
-    <div class="li noic"><span><span class="t">🏋️ Every workout</span><span class="s">At the time you did it, with time, volume, PRs and your sets</span></span></div>
+    <div class="li noic"><span><span class="t">Every workout</span><span class="s">At the time you did it, with time, volume, PRs and your sets</span></span></div>
     <div class="li noic"><span><span class="t">Every day</span><span class="s">Your score, calories and protein, what you ate, steps and cardio</span></span></div>
     <div class="li noic"><span><span class="t">Planned workouts</span><span class="s">The next two weeks of your plan</span></span></div></div></div>
   ${on ? `<a class="btn wide mt2" href="${calFeed()}" data-act="calSub">${I.calendar} Subscribe in Calendar</a>
@@ -214,7 +212,7 @@ A.exportSets = () => {
   download(`built-sets-${todayK()}.csv`, rows.map(r => r.map(csvQ).join(',')).join('\n'), 'text/csv'); toast('Sets downloaded');
 };
 A.importData = () => openSheet('imp', 'Restore or import', `<div class="col">${hasV1() ? `<button class="rt" data-act="impV1"><span><b>Bring in data from Form Classic</b><span class="faint small" style="display:block">Found on this phone. Days, workouts, routines and foods.</span></span><span class="chev">${I.chev}</span></button>` : ''}<button class="rt" data-act="impFile"><span><b>Choose a backup file</b><span class="faint small" style="display:block">A Built, Form or Form Classic backup (.json)</span></span><span class="chev">${I.chev}</span></button>
-  <div class="lab faint small b mt2">OR PASTE IT</div><textarea id="imptxt" placeholder="Paste a backup you copied" style="min-height:110px"></textarea><button class="btn wide" data-act="impPaste">Restore</button></div>`);
+  <div class="lab mt2">Or paste it</div><textarea id="imptxt" placeholder="Paste a backup you copied" style="min-height:110px"></textarea><button class="btn wide" data-act="impPaste">Restore</button></div>`);
 function mergeDays(n) { let c = 0; Object.entries(n.days).forEach(([k, d]) => { const cur = S.days[k]; if (!cur || (!cur.meals.length && !cur.wo)) { S.days[k] = d; c++; } }); n.routines.forEach(r => { if (!S.routines.some(x => x.name === r.name)) S.routines.push(r); }); if (n.profile.start < S.profile.start) S.profile.start = n.profile.start; S.foods.fav = [...S.foods.fav, ...n.foods.fav].slice(0, 80); return c; }
 const fx = n2 => { const x = findEx(n2); return x ? { m: x.p[0] } : null; };
 A.impV1 = () => { const o = readV1(); if (!o) return; const n = migrateV1(o, fx); const c = mergeDays(n); touch(); closeSheet(); render(); toast(`Imported ${c} days from Form Classic`); };

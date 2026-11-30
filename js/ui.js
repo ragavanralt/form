@@ -6,22 +6,22 @@ export const $$ = s => [...document.querySelectorAll(s)];
 export const A = {};   // click actions: A[name](arg, el, event)
 export const CH = {};  // input/change handlers: CH[name](el, event)
 
-const P = (d, w = 1.8) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const P = (d, w = 1.75) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="square" stroke-linejoin="miter">${d}</svg>`;
 export const I = {
-  home: P('<path d="M3.5 10.5 12 4l8.5 6.5V20a1 1 0 0 1-1 1H15v-6h-6v6H4.5a1 1 0 0 1-1-1z"/>'),
+  home: P('<path d="M4 10.5 12 4l8 6.5V20H4z"/><path d="M10 20v-5.5h4V20"/>'),
   dumb: P('<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>'),
   plus: P('<path d="M12 5v14M5 12h14"/>', 2.4),
   users: P('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.7-3.6 3.3-5.5 6.5-5.5s5.8 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .7 3.2 2.4 3.5 5.2"/>'),
   chart: P('<path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/>'),
   cam: P('<path d="M4 8h3l1.6-2.3h6.8L17 8h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.6"/>'),
-  spark: P('<path d="M12 3.5l1.9 5.3 5.3 1.9-5.3 1.9L12 17.9l-1.9-5.3-5.3-1.9 5.3-1.9z"/><path d="M19 3v3M17.5 4.5h3"/>'),
+  spark: P('<path d="M4 6h16M4 11h16M4 16h9M17 14v6"/>'),
   search: P('<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>'),
   pen: P('<path d="M4 20l4-1 11-11-3-3L5 16z"/>'),
   drop: P('<path d="M12 3.5c3.5 4.4 6 7.6 6 10.6a6 6 0 0 1-12 0c0-3 2.5-6.2 6-10.6z"/>'),
   pill: P('<rect x="3" y="9" width="18" height="6.5" rx="3.25" transform="rotate(-35 12 12)"/><path d="m9.4 8.3 5.2 7.4"/>'),
   run: P('<circle cx="15" cy="4.5" r="1.8"/><path d="M8 21l3-5 3 2v4M6 11l3-3 4 1 2 3 3 1M11 16l2-5"/>'),
   shoe: P('<path d="M3 16.5h17.5a.5.5 0 0 0 .5-.5c0-1.6-1.2-2.6-3-3l-4-1-2-3.5H7L4.5 11 3 12.5z"/><path d="M3 19h18"/>'),
-  scale: P('<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8.5 9a5 5 0 0 1 7 0l-2.2 2.6"/>'),
+  scale: P('<rect x="3.5" y="3.5" width="17" height="17"/><path d="M7.5 10a6.5 6.5 0 0 1 9 0M12 12.5l1.8-3.2"/>'),
   flame: P('<path d="M12 21c-4 0-7-2.8-7-6.6 0-3.8 3-5.6 4.2-9.4 2.6 1.3 3.3 3.6 3.3 5.2 1-.6 1.7-1.8 1.9-3.2 2.4 1.8 3.6 4.5 3.6 7.4 0 3.8-2.8 6.6-6 6.6z"/>'),
   bolt: P('<path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/>'),
   check: P('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 2.6),
@@ -29,11 +29,12 @@ export const I = {
   chev: P('<path d="m9 6 6 6-6 6"/>', 2),
   back: P('<path d="m15 6-6 6 6 6"/>', 2),
   gear: P('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>', 1.5),
-  bell: P('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>'),
+  bell: P('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/>'),
   trophy: P('<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4v3h-4z"/>'),
   medal: P('<circle cx="12" cy="14.5" r="5.5"/><path d="M8.5 9.5 6 3h4l2 4 2-4h4l-2.5 6.5"/><path d="m12 12 .9 1.8 2 .3-1.4 1.4.3 2-1.8-1-1.8 1 .3-2-1.4-1.4 2-.3z"/>', 1.4),
   target: P('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>'),
   clock: P('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
+  lock: P('<rect x="5" y="10.5" width="14" height="10"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>'),
   share: P('<path d="M12 15V3.5M7.5 8 12 3.5 16.5 8"/><path d="M5 12v7.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V12"/>'),
   trash: P('<path d="M4.5 7h15M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'),
   heart: P('<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>'),
@@ -67,7 +68,7 @@ export function avatar(a = {}, size = 'md', name = '') {
   a = a || {};
   let inner;
   if (AV_IDS.includes(a.t)) inner = `<span class="av ${size} th"><img src="assets/avatars/${a.t}.svg" alt="" loading="lazy"></span>`;
-  else { const g = AV_GRAD[(Number.isInteger(a.g) ? a.g : hashOf(name)) % AV_GRAD.length]; inner = `<span class="av ${size} mono" style="--g1:${g[0]};--g2:${g[1]}"><b>${esc(initial(name))}</b></span>`; }
+  else { const g = AV_GRAD[(Number.isInteger(a.g) ? a.g : hashOf(name)) % AV_GRAD.length]; inner = `<span class="av ${size} mono" style="--g1:${g[1]}"><b>${esc(initial(name))}</b></span>`; }
   return FRAME_BG[a.f] ? `<span class="avr ${size} ${a.f === 'holo' ? 'holo' : ''}" style="--fr:${FRAME_BG[a.f]}">${inner}</span>` : inner;
 }
 // One picker for Profile and the friends sign-up. actT/actG are the action names to call.
@@ -82,7 +83,7 @@ export const Sheet = { kind: '', onClose: null };
 export function openSheet(kind, title, body, opts = {}) {
   Sheet.kind = kind; Sheet.onClose = opts.onClose || null;
   const el = $('#sheet');
-  el.className = 'sheet' + (opts.full ? ' full' : '');
+  el.className = 'sheet' + (opts.full ? ' full' : '') + (opts.cls ? ' ' + opts.cls : '');
   el.innerHTML = `<div class="grab"></div>${title != null ? `<div class="shead"><h3>${title}</h3><button class="x" data-act="closeSheet" aria-label="Close">${I.x}</button></div>` : ''}<div id="sbody">${body}</div>`;
   $('#sheetwrap').hidden = false;
   document.body.style.overflow = 'hidden';

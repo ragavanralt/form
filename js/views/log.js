@@ -1,14 +1,17 @@
 // Logging: the + sheet, AI photo and text food estimates with a "what the AI sees" review, food search, and quick logs.
 import { S, R, day, get, touch, render } from '../store.js';
-import { todayK, esc, fmt, nint, num, uid, clamp, MEALS, MEAL_L, totals } from '../core.js';
+import { todayK, esc, fmt, nint, num, uid, clamp, MEALS, MEAL_L, totals, liftDone, cardioMin, planned } from '../core.js';
+import { lockOn, orders } from '../lock.js';
+import { workoutTime } from '../habits.js';
 import { A, CH, I, $, openSheet, setSheet, closeSheet, toast, haptic, pickFiles, Sheet } from '../ui.js';
 import { aiOn, foodPhoto, foodText, foodRefine, errMsg } from '../ai.js';
 import { CARDIO, CARDIO_MET } from '../exercises.js';
 
-const COLS = ['food', 'train', 'move', 'water', 'habit', 'pro', 'carb', 'fat'];
 const L = { files: [], img: null, ar: 1, res: null, items: [], type: '', ctl: null, sel: -1, src: 'ai', thumb: '' };
 const defType = () => { const h = new Date().getHours(); return h < 11 ? 'breakfast' : h < 16 ? 'lunch' : h < 22 ? 'dinner' : 'snack'; };
-const emo = n => { const s = String(n).toLowerCase(); const t = [[/coffee|latte|espresso|tea|matcha/, '☕'], [/shake|whey|protein|milk|yogurt|skyr/, '🥛'], [/egg|omelet/, '🍳'], [/chicken|wings|tender/, '🍗'], [/beef|steak/, '🥩'], [/burger/, '🍔'], [/pizza/, '🍕'], [/wrap|burrito|taco/, '🌯'], [/rice|bowl/, '🍚'], [/pasta|spaghetti/, '🍝'], [/salad/, '🥗'], [/sushi|poke/, '🍣'], [/noodle|ramen|pho/, '🍜'], [/soup|curry|stew/, '🍲'], [/sandwich|sub/, '🥪'], [/banana/, '🍌'], [/berry|strawberr/, '🍓'], [/toast|bread|bagel/, '🍞'], [/pancake|waffle/, '🥞'], [/fries/, '🍟'], [/chocolate|bar/, '🍫'], [/cookie/, '🍪'], [/soda|juice|coke/, '🥤'], [/oil|butter/, '🧈'], [/apple/, '🍎'], [/oat/, '🥣'], [/fish|salmon|tuna/, '🐟'], [/potato/, '🥔']]; for (const [r, e] of t) if (r.test(s)) return e; return '🍽️'; };
+const emo = n => { const s = String(n).toLowerCase(); const t = [[/coffee|latte|espresso|tea|matcha/, '☕'], [/shake|whey|protein|milk|yogurt|skyr/, '🥛'], [/egg|omelet/, '🍳'], [/chicken|wings|tender/, '🍗'], [/beef|steak/, '🥩'], [/burger/, '🍔'], [/pizza/, '🍕'], [/wrap|burrito|taco/, '🌯'], [/rice|bowl/, '🍚'], [/pasta|spaghetti/, '🍝'], [/salad/, '🥗'], [/sushi|poke/, '🍣'], [/noodle|ramen|pho/, '🍜'], [/soup|curry|stew/, '🍲'], [/sandwich|sub/, '🥪'], [/banana/, '🍌'], [/berry|strawberr/, '🍓'], [/toast|bread|bagel/, '🍞'], [/pancake|waffle/, '🥞'], [/fries/, '🍟'], [/chocolate|bar/, '🍫'], [/cookie/, '🍪'], [/soda|juice|coke/, '🥤'], [/oil|butter/, '🧈'], [/apple/, '🍎'], [/oat/, '🥣'], [/fish|salmon|tuna/, '🐟'], [/potato/, '🥔']]; for (const [r, e] of t) if (r.test(s)) return e; return ''; };
+// A food's mark in a list: its emoji when it has one, otherwise the meal-type initial in mono.
+export const foodMark = m => (m.emoji ? esc(m.emoji) : `<span class="mi">${(MEAL_L[m.type] || 'F').charAt(0)}</span>`);
 const clean = m => ({ name: String(m.name || 'Food').slice(0, 80), emoji: m.emoji && m.emoji.length <= 8 ? m.emoji : emo(m.name), type: MEALS.includes(m.type) ? m.type : defType(), cal: nint(m.cal), p: nint(m.p), c: nint(m.c), f: nint(m.f) });
 const fkey = m => (m.name || '').toLowerCase().trim() + '|' + (+m.cal || 0);
 
@@ -24,17 +27,29 @@ export function addMeals(items, k = R.day, src) {
 
 /* ---------- the + sheet ---------- */
 A.log = () => {
-  const m = S.modules, o = [];
-  if (m.food) o.push(`<button class="lgo hero2" data-act="snap"><span class="i">${I.cam}</span><span><b>Snap a meal</b><small>${aiOn() ? 'AI finds every food, sizes the portions and shows its work' : 'Attach a photo and log it'}</small></span></button>`,
-    `<button class="lgo c-food" data-act="describe"><span class="i">${I.spark}</span><b>Describe it</b><small>“2 eggs, toast, latte”</small></button>`,
-    `<button class="lgo c-food" data-act="foodSearch"><span class="i">${I.search}</span><b>Foods</b><small>Recent, favourites, manual</small></button>`);
-  if (m.train) o.push(`<button class="lgo c-train" data-act="pickWorkout"><span class="i">${I.dumb}</span><b>Workout</b><small>Start or pick a routine</small></button>`);
-  if (m.cardio) o.push(`<button class="lgo c-move" data-act="cardio"><span class="i">${I.run}</span><b>Cardio</b><small>Minutes and type</small></button>`);
-  if (m.steps) o.push(`<button class="lgo c-move" data-act="steps"><span class="i">${I.shoe}</span><b>Steps</b><small>From your phone</small></button>`);
-  if (m.water) o.push(`<button class="lgo c-water" data-act="waterSheet"><span class="i">${I.drop}</span><b>Water</b><small>Glasses or ml</small></button>`);
-  if (m.weight) o.push(`<button class="lgo c-body" data-act="weight"><span class="i">${I.scale}</span><b>Weigh in</b><small>Trend smooths daily noise</small></button>`);
-  if (m.supps) o.push(`<button class="lgo c-habit" data-act="suppEdit"><span class="i">${I.pill}</span><b>Supplements</b><small>Tick or edit your stack</small></button>`);
-  openSheet('log', 'Log', `<div class="logs">${o.join('')}</div>`);
+  const m = S.modules, k = R.day, d = get(k), isT = k === todayK(), hm = ts => new Date(ts).toTimeString().slice(0, 5);
+  const os = isT && lockOn(S) ? orders(S, k) : [], od = id => os.find(o => o.id === id);
+  const lateMeal = os.find(o => ['breakfast', 'lunch', 'dinner'].includes(o.id) && o.s === 'late');
+  const row = (act, ic, t, sub, k2 = `<span class="chev">${I.chev}</span>`, owed) => `<button class="lgo${owed ? ' owed' : ''}" data-act="${act}"><span class="i">${ic}</span><span><b>${t}</b><small>${sub}</small></span>${k2}</button>`;
+  const st = (a, b2) => `<span class="k">${a}${b2 ? '<br>' + b2 : ''}</span>`;
+  const out = [];
+  if (m.food) out.push(`<button class="lgo hero2" data-act="snap"><span class="i">${I.cam}</span><span><b>Snap a meal</b><small>${aiOn() ? 'Photo in, macros out' : 'Attach a photo and log it'}</small></span>${lateMeal ? `<span class="pill late">${lateMeal.n} late</span>` : `<span class="chev">${I.chev}</span>`}</button>`,
+    `<div class="lab">Food</div>`,
+    row('describe', I.spark, 'Describe it', '“2 eggs, toast, latte”'),
+    row('foodSearch', I.search, 'Foods', 'Recent, favourites, manual', d.meals.length ? st(fmt(totals(d).cal), 'kcal') : undefined));
+  if (m.train || m.cardio) out.push(`<div class="lab">Training</div>`);
+  if (m.train) {
+    const w = d.wo, o = od('wo'), fx = planned(S, k);
+    const k2 = liftDone(d) ? st('Done', w.end ? hm(w.end) : '') : w && w.status === 'active' ? st('Live', '') : o ? st(o.s === 'late' ? 'Late' : 'Due', o.at) : isT && fx !== 'rest' ? st('Due', workoutTime(S, k).at) : fx === 'rest' ? st('Rest') : undefined;
+    out.push(row('pickWorkout', I.dumb, 'Workout', 'Start or pick a routine', k2, (o && o.s !== 'done') || (!o && isT && fx !== 'rest' && !liftDone(d) && !(w && w.status === 'active'))));
+  }
+  if (m.cardio) { const o = od('cardio'), cm = cardioMin(d); out.push(row('cardio', I.run, 'Cardio', 'Live timer or minutes', cm ? st(cm + ' min', o && o.s !== 'done' ? 'Due ' + o.at : '') : o && o.s !== 'done' ? st('Due', o.at) : undefined, o && o.s !== 'done')); }
+  if (m.steps || m.water || m.weight || m.supps) out.push(`<div class="lab">Body</div>`);
+  if (m.steps) out.push(row('steps', I.shoe, 'Steps', 'From your phone', st(d.steps ? fmt(d.steps) : '–')));
+  if (m.water) out.push(row('waterSheet', I.drop, 'Water', 'Glasses or ml', st(`${+(d.water / 1000).toFixed(2)} / ${+(S.targets.water / 1000).toFixed(1)} L`)));
+  if (m.weight) out.push(row('weight', I.scale, 'Weigh in', 'Trend smooths daily noise', st(d.weight ? `${d.weight} ${S.profile.units}` : '–')));
+  if (m.supps) out.push(row('suppEdit', I.pill, 'Supplements', 'Tick or edit your stack', st(`${S.supps.filter(x => d.supps && d.supps[x.id]).length} / ${S.supps.length}`)));
+  openSheet('log', 'Log', `<div class="logs">${out.join('')}</div>`);
 };
 
 /* ---------- snap ---------- */
@@ -91,7 +106,7 @@ function take(res) {
 }
 function shotHTML(scan) {
   if (!L.img) return '';
-  const boxes = scan ? '<div class="scan"></div>' : L.items.map((m, i) => m.box && m.box.length === 4 ? (() => { const [y0, x0, y1, x1] = m.box; return `<div class="bx c-${COLS[i % COLS.length]} ${L.sel >= 0 && L.sel !== i ? 'dim' : ''}" style="top:${y0 / 10}%;left:${x0 / 10}%;width:${(x1 - x0) / 10}%;height:${(y1 - y0) / 10}%"><span>${esc(m.name)}${m.grams ? ' · ' + m.grams + ' g' : ''}</span></div>`; })() : '').join('');
+  const boxes = scan ? '<div class="scan"></div>' : L.items.map((m, i) => m.box && m.box.length === 4 ? (() => { const [y0, x0, y1, x1] = m.box; return `<div class="bx ${L.sel === i ? 'on' : L.sel >= 0 ? 'dim' : ''}" style="top:${y0 / 10}%;left:${x0 / 10}%;width:${(x1 - x0) / 10}%;height:${(y1 - y0) / 10}%"><span>${i + 1} · ${esc(m.name)}${m.grams ? ' · ' + m.grams + ' g' : ''}</span></div>`; })() : '').join('');
   return `<div class="shot" style="aspect-ratio:${L.ar};width:min(100%,calc(50vh * ${L.ar}));margin:0 auto"><img src="${L.img}" alt="Your meal" style="width:100%;height:100%;max-height:none">${boxes}</div>`;
 }
 const confCls = c => (c == null ? '' : c >= 0.75 ? 'hi' : c >= 0.5 ? 'md' : 'lo');
@@ -101,12 +116,12 @@ function reviewHTML() {
   const avgConf = L.items.filter(m => m.conf != null); const ac = avgConf.length ? avgConf.reduce((a, m) => a + m.conf, 0) / avgConf.length : null;
   const q = r.question && r.question.q ? r.question : null;
   return `${shotHTML(false)}
-  ${r.seen ? `<div class="seen"><span class="av2">${I.spark}</span><span>${esc(r.seen)}${ac != null ? ` <span class="conf ${confCls(ac)}" style="font-size:11.5px;font-weight:600;border-radius:99px;padding:2px 8px">${Math.round(ac * 100)}% confidence</span>` : ''}</span></div>` : ''}
-  <div class="sumrow mt"><div><b class="n" id="tcal">${fmt(t.cal)}</b><small>KCAL</small></div><div><b class="n tc c-pro" id="tp">${t.p}</b><small>PROTEIN</small></div><div><b class="n tc c-carb" id="tc">${t.c}</b><small>CARBS</small></div><div><b class="n tc c-fat" id="tf">${t.f}</b><small>FAT</small></div></div>
+  ${r.seen ? `<div class="seen"><span class="av2">${I.spark}</span><span>${esc(r.seen)}${ac != null ? ` <span class="conf ${confCls(ac)}">${Math.round(ac * 100)}% sure</span>` : ''}</span></div>` : ''}
+  <div class="sumrow mt"><div><small>Kcal</small><b id="tcal">${fmt(t.cal)}</b></div><div><small>Protein</small><b id="tp">${t.p}</b></div><div><small>Carbs</small><b id="tc">${t.c}</b></div><div><small>Fat</small><b id="tf">${t.f}</b></div></div>
   ${q ? `<div class="qbox mt"><b>${esc(q.q)}</b><div class="row wrap" style="gap:6px">${(q.options || []).slice(0, 4).map(o => `<button class="chip" data-act="foodAnswer" data-arg="${esc(o)}">${esc(o)}</button>`).join('')}</div><div class="row"><input id="fans" placeholder="Or type an answer"><button class="btn sm" data-act="foodAnswer">Update</button></div></div>` : ''}
   <div class="sec"><div class="lab">Items · tap to highlight</div>
-  ${L.items.map((m, i) => `<div class="item c-${COLS[i % COLS.length]}" data-act="foodSel" data-arg="${i}">
-    <div class="r1"><span class="sw"></span><input class="nmi" value="${esc(m.name)}" placeholder="Food name" data-ch="fItem" data-i="${i}" data-k="name">${m.conf != null ? `<span class="conf ${confCls(m.conf)}">${confTxt(m.conf)}</span>` : `<button class="x" data-act="fDel" data-arg="${i}" aria-label="Remove">${I.x}</button>`}</div>
+  ${L.items.map((m, i) => `<div class="item ${L.sel === i ? 'on' : ''}" data-act="foodSel" data-arg="${i}">
+    <div class="r1"><span class="sw">${i + 1}</span><input class="nmi" value="${esc(m.name)}" placeholder="Food name" data-ch="fItem" data-i="${i}" data-k="name">${m.conf != null ? `<span class="conf ${confCls(m.conf)}">${confTxt(m.conf)}</span>` : `<button class="x" data-act="fDel" data-arg="${i}" aria-label="Remove">${I.x}</button>`}</div>
     ${m.why ? `<div class="why">${esc(m.why)}</div>` : ''}
     ${m.base && m.base.cal ? `<div class="portion"><span>Portion</span><input type="range" min="25" max="250" step="5" value="${Math.round((m.mult || 1) * 100)}" data-ch="fMult" data-i="${i}"><b class="n" id="pm${i}">${m.grams ? Math.round(m.base.g * (m.mult || 1)) + ' g' : Math.round((m.mult || 1) * 100) + '%'}</b></div>` : ''}
     <div class="r2">${[['cal', 'kcal'], ['p', 'P'], ['c', 'C'], ['f', 'F']].map(([k2, l]) => `<label>${l}<input type="number" inputmode="numeric" value="${m[k2] || ''}" placeholder="0" data-ch="fItem" data-i="${i}" data-k="${k2}" id="fi${i}${k2}"></label>`).join('')}</div>
@@ -129,7 +144,7 @@ CH.fMult = el => {
   const pm = $('#pm' + i); if (pm) pm.textContent = m.grams ? Math.round(m.base.g * m.mult) + ' g' : Math.round(m.mult * 100) + '%';
   retotal();
 };
-A.foodSel = (i, el, ev) => { if (ev && ev.target.closest('input,button')) return; L.sel = L.sel === +i ? -1 : +i; const s = $('#sbody .shot'); if (s) s.outerHTML = shotHTML(false); };
+A.foodSel = (i, el, ev) => { if (ev && ev.target.closest('input,button')) return; L.sel = L.sel === +i ? -1 : +i; const s = $('#sbody .shot'); if (s) s.outerHTML = shotHTML(false); document.querySelectorAll('#sbody .item').forEach((el2, j) => el2.classList.toggle('on', j === L.sel)); };
 A.fDel = i => { L.items.splice(+i, 1); if (!L.items.length) L.items.push({ name: '', cal: 0, p: 0, c: 0, f: 0, base: null, box: [] }); setSheet(reviewHTML()); };
 A.fAdd = () => { L.items.push({ name: '', cal: 0, p: 0, c: 0, f: 0, base: null, box: [] }); setSheet(reviewHTML()); };
 A.fType = t => { L.type = t; setSheet(reviewHTML()); };
@@ -147,7 +162,7 @@ A.fSave = () => {
   addMeals(items.map((m, i) => Object.assign({}, m, { name: m.name || 'Food', type: L.type, img: i === 0 && thumb ? thumb : '', src: L.src === 'photo' ? 'photo' : L.res ? 'ai' : '' })), R.day);
   closeSheet();
 };
-A.fFav = () => { const items = L.items.filter(m => m.name); if (!items.length) return; const combo = items.length > 1; const f = combo ? { name: items.map(m => m.name).join(', ').slice(0, 60), emoji: '🍱', cal: items.reduce((a, m) => a + m.cal, 0), p: items.reduce((a, m) => a + m.p, 0), c: items.reduce((a, m) => a + m.c, 0), f: items.reduce((a, m) => a + m.f, 0) } : clean(items[0]); S.foods.fav = [clean(f), ...S.foods.fav.filter(x => fkey(x) !== fkey(f))]; touch(); toast('Saved to favourites'); };
+A.fFav = () => { const items = L.items.filter(m => m.name); if (!items.length) return; const combo = items.length > 1; const f = combo ? { name: items.map(m => m.name).join(', ').slice(0, 60), emoji: '', cal: items.reduce((a, m) => a + m.cal, 0), p: items.reduce((a, m) => a + m.p, 0), c: items.reduce((a, m) => a + m.c, 0), f: items.reduce((a, m) => a + m.f, 0) } : clean(items[0]); S.foods.fav = [clean(f), ...S.foods.fav.filter(x => fkey(x) !== fkey(f))]; touch(); toast('Saved to favourites'); };
 
 /* ---------- search / manual ---------- */
 A.foodSearch = tab => {
@@ -161,7 +176,7 @@ function foodsHTML() {
   return `<div class="seg">${[['fav', 'Favourites'], ['recent', 'Recent'], ['manual', 'Manual']].map(([k, n]) => `<button class="${L.tab === k ? 'on' : ''}" data-act="fTab" data-arg="${k}">${n}</button>`).join('')}</div>
   ${L.tab === 'manual' ? manualHTML() : `<input type="search" class="mt" placeholder="Search" value="${esc(L.q || '')}" data-ch="fq" id="fqin">
   <p class="faint small mt">${Math.max(0, T.pro - t.p)} g protein and ${fmt(Math.max(0, T.cal - t.cal))} kcal left today</p>
-  <div class="list">${list.length ? list.slice(0, 40).map((m, i) => `<button class="li" data-act="fQuick" data-arg="${L.tab}|${(L.tab === 'fav' ? S.foods.fav : S.foods.recent).indexOf(m)}"><span class="ic">${esc(m.emoji || '🍽️')}</span><span><span class="t ell">${esc(m.name)}</span><span class="s">${m.p}P · ${m.c}C · ${m.f}F</span></span><span class="r"><b>${fmt(m.cal)}</b> kcal</span></button>`).join('') : `<div class="empty">${I.search}<span>${L.tab === 'fav' ? 'Star a meal when you log it and it lands here.' : 'Foods you log show up here.'}</span></div>`}</div>`}`;
+  <div class="list">${list.length ? list.slice(0, 40).map((m, i) => `<button class="li" data-act="fQuick" data-arg="${L.tab}|${(L.tab === 'fav' ? S.foods.fav : S.foods.recent).indexOf(m)}"><span class="ic fm">${foodMark(m)}</span><span><span class="t ell">${esc(m.name)}</span><span class="s">${m.p} P · ${m.c} C · ${m.f} F</span></span><span class="r">${fmt(m.cal)} kcal</span></button>`).join('') : `<div class="empty"><b>Nothing here</b><span>${L.tab === 'fav' ? 'Star a meal when you log it and it lands here.' : 'Foods you log show up here.'}</span></div>`}</div>`}`;
 }
 function manualHTML() {
   return `<div class="col mt"><div class="field"><span>Name</span><input id="mname" placeholder="Greek yogurt"></div>
@@ -178,7 +193,7 @@ A.mSave = () => { const v = id => ($('#' + id) || {}).value || ''; if (!v('mname
 /* ---------- edit a logged meal ---------- */
 A.mealEdit = id => {
   const d = day(R.day), m = d.meals.find(x => x.id === id); if (!m) return;
-  openSheet('meal', esc(m.name), `${m.img ? `<img src="${m.img}" alt="" style="width:100%;max-height:200px;object-fit:cover;border-radius:16px;margin-bottom:12px">` : ''}
+  openSheet('meal', esc(m.name), `${m.img ? `<img class="mealimg" src="${m.img}" alt="">` : ''}
   <div class="col"><div class="field"><span>Name</span><input id="ename" value="${esc(m.name)}"></div>
   <div class="g4">${[['ecal', 'kcal', m.cal], ['ep', 'Protein', m.p], ['ec', 'Carbs', m.c], ['ef', 'Fat', m.f]].map(([i, l, v]) => `<label class="field"><span>${l}</span><input id="${i}" type="number" inputmode="numeric" value="${v}"></label>`).join('')}</div>
   <div class="seg">${MEALS.map(mt => `<button class="${m.type === mt ? 'on' : ''}" data-act="eType" data-arg="${id}|${mt}">${MEAL_L[mt]}</button>`).join('')}</div>
@@ -193,26 +208,26 @@ A.eDup = id => { const m = findMeal(id); if (m) { closeSheet(); addMeals([Object
 A.eFav = id => { const m = findMeal(id); if (!m) return; const f = clean(m); S.foods.fav = [f, ...S.foods.fav.filter(x => fkey(x) !== fkey(f))]; touch(); toast('Saved to favourites'); };
 
 /* ---------- quick logs ---------- */
-A.steps = () => { const d = get(R.day); openSheet('steps', 'Steps', `<p class="muted small" style="margin-top:-6px">Open Health or your watch app and type today’s total.</p><div class="field mt"><input id="stin" type="number" inputmode="numeric" value="${d.steps || ''}" placeholder="0" style="font-size:30px;font-weight:700;text-align:center"></div><div class="row wrap mt">${[2000, 5000, 8000, 10000, 12000].map(n => `<button class="chip" data-act="stSet" data-arg="${n}">${fmt(n)}</button>`).join('')}</div><button class="btn wide mt2" data-act="stSave">Save</button>`); setTimeout(() => { const e = $('#stin'); e && e.focus(); }, 250); };
+A.steps = () => { const d = get(R.day); openSheet('steps', 'Steps', `<p class="muted small" style="margin-top:-6px">Open Health or your watch app and type today’s total.</p><div class="field mt"><input id="stin" class="bigin" type="number" inputmode="numeric" value="${d.steps || ''}" placeholder="0"></div><div class="chips mt">${[2000, 5000, 8000, 10000, 12000].map(n => `<button class="chip" data-act="stSet" data-arg="${n}">${fmt(n)}</button>`).join('')}</div><button class="btn wide mt2" data-act="stSave">Save</button>`); setTimeout(() => { const e = $('#stin'); e && e.focus(); }, 250); };
 A.stSet = n => { $('#stin').value = n; };
 A.stSave = () => { day(R.day).steps = nint($('#stin').value); touch(R.day); closeSheet(); haptic(); render(); };
-A.cardio = () => { L.ct = L.ct || 'Incline walk'; const d = get(R.day); openSheet('cardio', 'Cardio', `${d.cardio.length ? `<div class="list mb">${d.cardio.map(c => `<div class="li"><span class="ic c-move">${I.run}</span><span><span class="t">${esc(c.type)}</span><span class="s">${c.min} min${c.kcal ? ' · ~' + c.kcal + ' kcal' : ''}${c.live ? ' · <b class="up">timed</b>' : ''}</span></span><button class="x" data-act="cDel" data-arg="${c.id}" aria-label="Remove">${I.x}</button></div>`).join('')}</div>` : ''}
-  <div class="row wrap" style="gap:6px">${CARDIO.map(t => `<button class="chip ${L.ct === t ? 'on' : ''}" data-act="cType" data-arg="${t}">${t}</button>`).join('')}</div>
-  <div class="field mt"><span>Minutes</span><input id="cmin" type="number" inputmode="numeric" placeholder="30" style="font-size:24px;font-weight:700"></div>
-  <div class="row wrap mt">${[10, 20, 30, 45, 60].map(n => `<button class="chip" data-act="cSet" data-arg="${n}">${n} min</button>`).join('')}</div>
+A.cardio = () => { L.ct = L.ct || 'Incline walk'; const d = get(R.day); openSheet('cardio', 'Cardio', `${d.cardio.length ? `<div class="list mb">${d.cardio.map(c => `<div class="li"><span class="ic c-move">${I.run}</span><span><span class="t">${esc(c.type)}</span><span class="s">${c.min} min${c.kcal ? ' · ~' + c.kcal + ' kcal' : ''}${c.live ? ' · timed' : ''}</span></span><button class="x" data-act="cDel" data-arg="${c.id}" aria-label="Remove">${I.x}</button></div>`).join('')}</div>` : ''}
+  <div class="chips">${CARDIO.map(t => `<button class="chip ${L.ct === t ? 'on' : ''}" data-act="cType" data-arg="${t}">${t}</button>`).join('')}</div>
+  <div class="field mt"><span>Minutes</span><input id="cmin" class="bigin" type="number" inputmode="numeric" placeholder="30"></div>
+  <div class="chips mt">${[10, 20, 30, 45, 60].map(n => `<button class="chip" data-act="cSet" data-arg="${n}">${n} min</button>`).join('')}</div>
   <button class="btn wide mt2" data-act="cardioGo" data-arg="${esc(L.ct)}">${I.play} Start live timer</button>
   <button class="btn ghost wide mt" data-act="cSave">Add minutes by hand</button>`); };
 A.cType = t => { L.ct = t; const v = ($('#cmin') || {}).value; A.cardio(); $('#cmin').value = v || ''; };
 A.cSet = n => { $('#cmin').value = n; };
 A.cSave = () => { const min = nint($('#cmin').value); if (!min) { toast('Add the minutes'); return; } const kg = +S.profile.weightKg || 75; day(R.day).cardio.push({ id: uid(), type: L.ct, min, kcal: Math.round(((CARDIO_MET[L.ct] || 5) * 3.5 * kg) / 200 * min) }); touch(R.day); closeSheet(); haptic(15); toast(min + ' min ' + L.ct.toLowerCase() + ' added'); render(); };
 A.cDel = id => { const d = day(R.day); d.cardio = d.cardio.filter(c => c.id !== id); touch(R.day); A.cardio(); render(); };
-A.waterSheet = () => { const d = get(R.day); openSheet('water', 'Water', `<div class="center"><div style="font-size:48px;font-weight:800" class="n">${fmt(d.water)}<span class="faint" style="font-size:18px"> ml</span></div><div class="muted small">Goal ${fmt(S.targets.water)} ml</div></div><div class="g3 mt2">${[250, 500, 750].map(n => `<button class="btn ghost" data-act="wAdd" data-arg="${n}">+${n}</button>`).join('')}</div><button class="btn line wide mt" data-act="wAdd" data-arg="-250">Remove 250 ml</button>`); };
+A.waterSheet = () => { const d = get(R.day); openSheet('water', 'Water', `<div class="gauge md mt"><span class="lab"><span>Today</span><span>ml</span></span><b class="big">${fmt(d.water)}</b><span class="gx"><span class="cmp">Goal <b>${fmt(S.targets.water)}</b><br><b>${fmt(Math.max(0, S.targets.water - d.water))}</b> to go</span></span></div><span class="meter lg mt"><i style="width:${Math.min(100, (d.water / (S.targets.water || 1)) * 100)}%"></i></span><div class="g3 btns mt2">${[250, 500, 750].map(n => `<button class="btn ghost" data-act="wAdd" data-arg="${n}">+${n}</button>`).join('')}</div><button class="btn line wide mt" data-act="wAdd" data-arg="-250">Remove 250 ml</button>`); };
 A.wAdd = n => { const d = day(R.day); d.water = Math.max(0, d.water + +n); touch(R.day); haptic(); A.waterSheet(); render(); };
-A.weight = () => { const d = get(R.day); openSheet('weight', 'Weigh in', `<p class="muted small" style="margin-top:-6px">Same time each morning works best. The trend line smooths out water and food swings.</p><div class="unit mt"><input id="wtin" type="number" inputmode="decimal" step="0.1" value="${d.weight || ''}" placeholder="${S.profile.weightKg || 75}" style="font-size:30px;font-weight:700;text-align:center"><i>${S.profile.units}</i></div><button class="btn wide mt2" data-act="wtSave">Save</button>${d.weight ? '<button class="btn ghost wide mt" data-act="wtClear">Clear today</button>' : ''}`); setTimeout(() => { const e = $('#wtin'); e && e.focus(); }, 250); };
+A.weight = () => { const d = get(R.day); openSheet('weight', 'Weigh in', `<p class="muted small" style="margin-top:-6px">Same time each morning works best. The trend line smooths out water and food swings.</p><div class="unit mt"><input id="wtin" class="bigin" type="number" inputmode="decimal" step="0.1" value="${d.weight || ''}" placeholder="${S.profile.weightKg || 75}"><i>${S.profile.units}</i></div><button class="btn wide mt2" data-act="wtSave">Save</button>${d.weight ? '<button class="btn ghost wide mt" data-act="wtClear">Clear today</button>' : ''}`); setTimeout(() => { const e = $('#wtin'); e && e.focus(); }, 250); };
 A.wtSave = () => { const v = num($('#wtin').value); if (!v) return; day(R.day).weight = v; if (R.day === todayK()) S.profile.weightKg = S.profile.units === 'lb' ? Math.round(v / 2.2046 * 10) / 10 : v; touch(R.day); closeSheet(); haptic(15); render(); };
 A.wtClear = () => { day(R.day).weight = 0; touch(R.day); closeSheet(); render(); };
-A.suppEdit = () => { const d = get(R.day); openSheet('supps', 'Supplements', `<div class="list">${S.supps.map(x => `<div class="li"><button class="ic c-habit" data-act="supp" data-arg="${x.id}" style="${d.supps[x.id] ? 'background:var(--habit);color:#fff' : ''}">${d.supps[x.id] ? I.check : I.pill}</button><span><span class="t">${esc(x.name)}</span><span class="s">${esc(x.dose || '')}</span></span><button class="x" data-act="suppDel" data-arg="${x.id}" aria-label="Remove">${I.trash}</button></div>`).join('') || '<p class="muted small">Nothing in your stack yet.</p>'}</div>
-  <div class="row mt"><input id="snm" placeholder="Creatine, vitamin D, fish oil"><input id="sds" placeholder="5 g" style="max-width:96px"></div><div class="row wrap mt" style="gap:6px">${['Creatine', 'Multivitamin', 'Vitamin D', 'Fish oil', 'Magnesium', 'Protein powder'].filter(n => !S.supps.some(x => x.name === n)).map(n => `<button class="chip" data-act="suppQuick" data-arg="${n}">+ ${n}</button>`).join('')}</div><button class="btn wide mt2" data-act="suppAdd">Add to stack</button>`); };
+A.suppEdit = () => { const d = get(R.day); openSheet('supps', 'Supplements', `<div class="list">${S.supps.map(x => `<div class="li"><button class="ic ${d.supps[x.id] ? 'on' : ''}" data-act="supp" data-arg="${x.id}" aria-label="${d.supps[x.id] ? 'Taken' : 'Not taken'}">${d.supps[x.id] ? I.check : I.pill}</button><span><span class="t">${esc(x.name)}</span><span class="s">${esc(x.dose || '')}</span></span><button class="x" data-act="suppDel" data-arg="${x.id}" aria-label="Remove">${I.trash}</button></div>`).join('') || '<p class="muted small">Nothing in your stack yet.</p>'}</div>
+  <div class="row mt"><input id="snm" placeholder="Creatine, vitamin D, fish oil"><input id="sds" placeholder="5 g" style="max-width:96px"></div><div class="chips mt">${['Creatine', 'Multivitamin', 'Vitamin D', 'Fish oil', 'Magnesium', 'Protein powder'].filter(n => !S.supps.some(x => x.name === n)).map(n => `<button class="chip" data-act="suppQuick" data-arg="${n}">+ ${n}</button>`).join('')}</div><button class="btn wide mt2" data-act="suppAdd">Add to stack</button>`); };
 A.suppQuick = n => { $('#snm').value = n; $('#sds').value = { Creatine: '5 g', 'Vitamin D': '1000 IU', Magnesium: '200 mg' }[n] || ''; };
 A.suppAdd = () => { const n = ($('#snm').value || '').trim(); if (!n) return; S.supps.push({ id: uid(), name: n, dose: ($('#sds').value || '').trim() }); S.modules.supps = true; touch(); A.suppEdit(); render(); };
 A.suppDel = id => { S.supps = S.supps.filter(x => x.id !== id); touch(); A.suppEdit(); render(); };

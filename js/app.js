@@ -25,7 +25,7 @@ const TABS = [['today', 'Today', I.home], ['train', 'Train', I.dumb], null, ['fr
 function paintTabs() {
   const inb = Social.inbox || {}; const n = (inb.nudges || []).filter(x => x.new).length + (inb.reactions || []).filter(x => x.new).length + (inb.requests || []).length;
   const tabs = TABS.filter(t => !t || t[0] !== 'friends' || on('friends'));
-  $('#tabbar').style.gridTemplateColumns = tabs.length === 5 ? '' : '1fr 1fr 70px 1fr';
+  $('#tabbar').style.gridTemplateColumns = tabs.length === 5 ? '' : '1fr 1fr 64px 1fr';
   $('#tabbar').innerHTML = tabs.map(t => t ? `<button class="tab ${R.cur === t[0] ? 'on' : ''}" data-act="go" data-arg="${t[0]}">${t[2]}${t[1]}${t[0] === 'friends' && n ? '<i class="dotn"></i>' : ''}</button>` : `<button class="plus" data-act="log" aria-label="Log">${I.plus}</button>`).join('');
 }
 R.after.push(paintTabs, paintDock);
