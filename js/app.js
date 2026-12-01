@@ -17,6 +17,7 @@ import { openWrapped } from './views/wrapped.js';
 import { pushSync, prepPush } from './push.js';
 import { calSync } from './calsync.js';
 import { lockGate, reckonOpen, lockAsk } from './views/lock.js';
+import { initGestures } from './gestures.js';
 FX.on = () => on('celebrate');
 afterSave.push(pushSync, () => calSync());
 
@@ -92,6 +93,7 @@ R.after.push(applyTheme); // Lock In turning on or off can switch the style ("St
 async function boot() {
   applyTheme();
   paintTabs();
+  initGestures();
   if (!S.onboarded) startOnboarding();
   // Mid-workout and the app was closed or reloaded (iOS does this to home-screen apps in the
   // background): open straight back onto the workout, unless you'd left it yourself.

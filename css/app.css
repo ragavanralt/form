@@ -628,3 +628,7 @@ body:has(#dock:not([hidden])) .sheet{padding-bottom:calc(96px + env(safe-area-in
 .gate .gtop .x{width:40px;height:40px}
 #toast{left:max(var(--g),env(safe-area-inset-left,0px));right:max(var(--g),env(safe-area-inset-right,0px))}
 #views{padding-top:calc(12px + env(safe-area-inset-top,0px))}
+/* swiping between tabs: the new screen slides in from the side you swiped toward */
+.view.on.swl{animation:swl .22s cubic-bezier(.2,.8,.2,1)}.view.on.swr{animation:swr .22s cubic-bezier(.2,.8,.2,1)}
+@keyframes swl{from{transform:translateX(36px);opacity:.4}}@keyframes swr{from{transform:translateX(-36px);opacity:.4}}
+#sheet{touch-action:pan-y}
