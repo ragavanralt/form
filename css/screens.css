@@ -406,3 +406,9 @@ input[type=range]:focus{box-shadow:none}
 
 @media (max-width:360px){.wohead .big{font-size:80px}.hello h1{font-size:88px}.gauge.md .big{font-size:80px}}
 .shbtns .x{width:36px;height:36px;box-shadow:inset 0 0 0 1px var(--line2);color:var(--ink)}
+/* photo + description: the attached photo row */
+.dph{display:flex;align-items:center;gap:12px;padding:8px;border:1px solid var(--line);border-radius:var(--r1);background:var(--s1)}
+.dph img{width:56px;height:56px;object-fit:cover;border-radius:calc(var(--r1) - 2px);flex:none}
+.dph span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.dph small{color:var(--ink3);font-size:12px}
+.dph .x{min-width:40px;min-height:40px}

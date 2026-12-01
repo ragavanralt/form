@@ -31,12 +31,13 @@ A.log = () => {
   const m = S.modules, k = R.day, d = get(k), isT = k === todayK(), hm = ts => new Date(ts).toTimeString().slice(0, 5);
   const os = isT && lockOn(S) ? orders(S, k) : [], od = id => os.find(o => o.id === id);
   const lateMeal = os.find(o => ['breakfast', 'lunch', 'dinner'].includes(o.id) && o.s === 'late');
-  const row = (act, ic, t, sub, k2 = `<span class="chev">${I.chev}</span>`, owed) => `<button class="lgo${owed ? ' owed' : ''}${({ describe: ' c-food', foodSearch: ' c-food', waterSheet: ' c-food', pickWorkout: ' c-train', cardio: ' c-move', steps: ' c-move' })[act] || ''}" data-act="${act}"><span class="i">${ic}</span><span><b>${t}</b><small>${sub}</small></span>${k2}</button>`;
+  const row = (act, ic, t, sub, k2 = `<span class="chev">${I.chev}</span>`, owed) => `<button class="lgo${owed ? ' owed' : ''}${({ describe: ' c-food', snapNote: ' c-food', foodSearch: ' c-food', waterSheet: ' c-food', pickWorkout: ' c-train', cardio: ' c-move', steps: ' c-move' })[act] || ''}" data-act="${act}"><span class="i">${ic}</span><span><b>${t}</b><small>${sub}</small></span>${k2}</button>`;
   const st = (a, b2) => `<span class="k${a === 'Late' ? ' late' : ''}">${a}${b2 ? '<br>' + b2 : ''}</span>`;
   const out = [];
   if (m.food) out.push(`<button class="lgo hero2 c-food" data-act="snap"><span class="i">${I.cam}</span><span><b>Snap a meal</b><small>${aiOn() ? 'Photo in, macros out' : 'Attach a photo and log it'}</small></span>${lateMeal ? `<span class="pill late">${lateMeal.n} late</span>` : `<span class="chev">${I.chev}</span>`}</button>`,
     `<div class="lab">Food</div>`,
     row('describe', I.spark, 'Describe it', '“2 eggs, toast, latte”'),
+    row('snapNote', I.cam, 'Photo + description', 'Add what the photo can’t show'),
     row('foodSearch', I.search, 'Foods', 'Recent, favourites, manual', d.meals.length ? st(fmt(totals(d).cal), 'kcal') : undefined));
   if (m.train || m.cardio) out.push(`<div class="lab">Training</div>`);
   if (m.train) {
@@ -72,15 +73,45 @@ A.snap = async () => {
   openSheet('food', 'Analyzing', shotHTML(true) + `<div class="thinking"><span class="spin"></span>Finding each food and sizing the portions…</div><div class="field mt"><span>Add a detail while it works (optional)</span><input id="fnote" placeholder="e.g. cooked in olive oil, large size"></div><button class="btn ghost wide mt" data-act="foodCancel">Cancel</button>`, { full: true, onClose: () => L.ctl && L.ctl.abort() });
   runAI(() => foodPhoto(L.files, '', L.ctl.signal));
 };
+// The describe sheet: words, with an optional photo. Photo + description uses the same sheet with the photo already in.
+function descHTML(text = '') {
+  const ph = L.img ? `<div class="dph"><img src="${L.thumb}" alt="Your meal"><span><b>Photo added</b><small>The AI reads the photo and your words together</small></span><button class="x" data-act="descPhotoOff" aria-label="Remove photo">${I.x}</button></div>`
+    : `<button class="btn ghost wide" data-act="descPhoto">${I.cam} Add a photo (optional)</button>`;
+  return `${ph}<div class="field mt"><textarea id="ftext" placeholder="${L.img ? 'e.g. cooked in olive oil, large bowl, no cheese' : 'Chipotle chicken bowl with white rice, black beans, cheese, guac'}">${esc(text)}</textarea></div><p class="faint small">${L.img ? 'Oil, sauces, sizes, brands, what’s under the top layer. Leave it blank to just use the photo.' : 'Amounts help: “200 g”, “a large”, “2 cups”. Brands and restaurants work too.'}</p><button class="btn wide mt" data-act="describeGo">${I.spark} Estimate</button>`;
+}
+const descReset = () => { L.files = []; L.img = null; L.thumb = ''; L.res = null; L.items = []; L.sel = -1; L.type = defType(); L.src = 'ai'; L.note = ''; };
+async function attach(files) {
+  if (!files.length) return false;
+  try { const r = await loadImg(files[0]); L.files = files; L.img = r.big; L.thumb = r.thumb; L.ar = r.ar; return true; } catch (e) { toast('Couldn’t open that photo'); return false; }
+}
 A.describe = () => {
-  L.files = []; L.img = null; L.thumb = ''; L.res = null; L.items = []; L.type = defType(); L.src = 'ai';
+  descReset();
   if (!aiOn()) { A.foodSearch('manual'); return; }
-  openSheet('food', 'Describe your meal', `<div class="field"><textarea id="ftext" placeholder="Chipotle chicken bowl with white rice, black beans, cheese, guac" autofocus></textarea></div><p class="faint small">Amounts help: “200 g”, “a large”, “2 cups”. Brands and restaurants work too.</p><button class="btn wide mt" data-act="describeGo">${I.spark} Estimate</button>`, { full: false });
+  openSheet('food', 'Describe your meal', descHTML(), { full: false });
   setTimeout(() => { const t = $('#ftext'); if (t) t.focus(); }, 250);
 };
+A.snapNote = async () => {
+  const files = await pickFiles('image/*', false, true); if (!files.length) return;
+  descReset(); if (!(await attach(files))) return;
+  if (!aiOn()) { L.src = 'photo'; L.items = [{ name: '', cal: 0, p: 0, c: 0, f: 0, base: null, conf: null, box: [] }]; openSheet('food', 'Log this meal', reviewHTML(), { full: true }); return; }
+  openSheet('food', 'Photo + description', descHTML(), { full: false });
+  setTimeout(() => { const t = $('#ftext'); if (t) t.focus(); }, 250);
+};
+A.descPhoto = async () => {
+  const keep = ($('#ftext') || {}).value || '';
+  if (await attach(await pickFiles('image/*', false, true))) setSheet(descHTML(keep));
+};
+A.descPhotoOff = () => { const keep = ($('#ftext') || {}).value || ''; L.files = []; L.img = null; L.thumb = ''; setSheet(descHTML(keep)); };
 A.describeGo = () => {
-  const t = ($('#ftext') || {}).value || ''; if (!t.trim()) { toast('Type what you ate first'); return; }
-  L.text = t.trim();
+  const t = (($('#ftext') || {}).value || '').trim();
+  if (L.files.length) {
+    L.src = 'photo'; L.note = t; L.text = t;
+    const sh = $('#sheet .shead h3'); if (sh) sh.textContent = 'Analyzing';
+    setSheet(shotHTML(true) + `<div class="thinking"><span class="spin"></span>${t ? 'Reading the photo with your notes…' : 'Finding each food and sizing the portions…'}</div><button class="btn ghost wide mt" data-act="foodCancel">Cancel</button>`);
+    runAI(() => foodPhoto(L.files, t, L.ctl.signal)); return;
+  }
+  if (!t) { toast('Type what you ate or add a photo'); return; }
+  L.text = t;
   setSheet(`<div class="thinking"><span class="spin"></span>Estimating “${esc(L.text.slice(0, 60))}”…</div><button class="btn ghost wide" data-act="foodCancel">Cancel</button>`);
   runAI(() => foodText(L.text, L.ctl.signal));
 };
