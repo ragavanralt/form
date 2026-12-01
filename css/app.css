@@ -616,3 +616,15 @@ body:has(#dock:not([hidden])) .sheet{padding-bottom:calc(96px + env(safe-area-in
 .lockc .lkhl em.ok{color:var(--ink)}
 .next.owe .ic{background:var(--sig);color:var(--onsig);font-family:var(--mono);font-weight:700}
 .av.mono.me{background:var(--ink)!important;color:var(--oninv)}
+
+/* ---------- iPhone safe areas: keep titles and close buttons clear of the Dynamic Island and rounded corners ---------- */
+.sheet{max-height:calc(100% - env(safe-area-inset-top,0px) - 10px);padding-left:max(var(--g),env(safe-area-inset-left,0px));padding-right:max(var(--g),env(safe-area-inset-right,0px))}
+.sheet.full:not(.gate){max-height:none;padding-top:calc(10px + env(safe-area-inset-top,0px))}
+.sheet.full .grab{display:none}
+/* the header (title + close) stays pinned while you scroll a sheet, with the page colour behind it */
+.shead{position:sticky;top:0;z-index:5;background:var(--bg);padding-top:6px;box-shadow:0 -80px 0 0 var(--bg)}
+.shead .x,.shead .iconbtn{min-width:40px;min-height:40px}
+.sheet.gate{padding-left:max(var(--g),env(safe-area-inset-left,0px));padding-right:max(var(--g),env(safe-area-inset-right,0px))}
+.gate .gtop .x{width:40px;height:40px}
+#toast{left:max(var(--g),env(safe-area-inset-left,0px));right:max(var(--g),env(safe-area-inset-right,0px))}
+#views{padding-top:calc(12px + env(safe-area-inset-top,0px))}
